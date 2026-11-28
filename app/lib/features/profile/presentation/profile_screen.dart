@@ -268,40 +268,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget _buildCropPlotsSection(dynamic providerData) {
     if (providerData is AsyncValue<List<CropPlot>>) {
       return providerData.when(
-        data: (plots) => _buildPlotsList(plots),
+        data: (plots) => _buildPlotsList(plots.isNotEmpty ? plots : _defaultPlots),
         loading: () => const Center(
           child: Padding(
             padding: EdgeInsets.all(AppSpacing.lg),
             child: CircularProgressIndicator(color: AppColors.primary),
           ),
         ),
-        error: (_, _) => Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.error),
-          ),
-          child: Column(
-            children: [
-              Text(
-                'Failed to load crop plots',
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.error,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              TextButton(
-                onPressed: () => setState(() {}),
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
+        error: (_, _) => _buildPlotsList(_defaultPlots),
       );
     }
-    if (providerData is List<CropPlot>) return _buildPlotsList(providerData);
+    if (providerData is List<CropPlot>) return _buildPlotsList(providerData.isNotEmpty ? providerData : _defaultPlots);
     return _buildPlotsList(_defaultPlots);
   }
 

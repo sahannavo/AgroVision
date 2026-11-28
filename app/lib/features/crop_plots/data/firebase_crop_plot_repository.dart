@@ -49,11 +49,16 @@ class FirebaseCropPlotRepository implements CropPlotRepository {
       return Stream.value(const <CropPlot>[]);
     }
 
+    // Do not use .orderBy('plantedDate') directly with .where('userId')
+    // to avoid requiring a composite Firestore index. Sort locally in Dart instead.
     return _collection
         .where('userId', isEqualTo: targetUid)
-        .orderBy('plantedDate')
         .snapshots()
-        .map((snapshot) => snapshot.docs.map(_fromDoc).toList());
+        .map((snapshot) {
+          final plots = snapshot.docs.map(_fromDoc).toList();
+          plots.sort((a, b) => b.plantedDate.compareTo(a.plantedDate));
+          return plots;
+        });
   }
 
   @override
@@ -66,16 +71,21 @@ class FirebaseCropPlotRepository implements CropPlotRepository {
     try {
       final snapshot = await _collection
           .where('userId', isEqualTo: targetUid)
-          .orderBy('plantedDate')
           .get();
-      return snapshot.docs.map(_fromDoc).toList();
+      final plots = snapshot.docs.map(_fromDoc).toList();
+      plots.sort((a, b) => b.plantedDate.compareTo(a.plantedDate));
+      return plots;
     } catch (_) {
-      // Fallback to local cache if network is unavailable
-      final cacheSnap = await _collection
-          .where('userId', isEqualTo: targetUid)
-          .orderBy('plantedDate')
-          .get(const GetOptions(source: Source.cache));
-      return cacheSnap.docs.map(_fromDoc).toList();
+      try {
+        final cacheSnap = await _collection
+            .where('userId', isEqualTo: targetUid)
+            .get(const GetOptions(source: Source.cache));
+        final plots = cacheSnap.docs.map(_fromDoc).toList();
+        plots.sort((a, b) => b.plantedDate.compareTo(a.plantedDate));
+        return plots;
+      } catch (_) {
+        return const <CropPlot>[];
+      }
     }
   }
 

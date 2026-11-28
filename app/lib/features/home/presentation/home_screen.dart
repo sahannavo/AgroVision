@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/sri_lanka_districts.dart';
 import '../../../core/services/connectivity_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
@@ -24,9 +25,14 @@ import 'widgets/home_quick_action_grid.dart';
 import 'widgets/home_recent_diagnosis_tile.dart';
 import 'widgets/home_weather_card.dart';
 
-final _homeWeatherProvider = FutureProvider.autoDispose<WeatherForecast>(
-  (ref) => ref.watch(weatherRepositoryProvider).getForecast(),
-);
+final _homeWeatherProvider = FutureProvider.autoDispose<WeatherForecast>((ref) {
+  final user = ref.watch(authStateProvider).valueOrNull;
+  final coords = SriLankaDistricts.lookup(user?.region);
+  return ref.watch(weatherRepositoryProvider).getForecast(
+    latitude: user?.latitude ?? coords.latitude,
+    longitude: user?.longitude ?? coords.longitude,
+  );
+});
 
 final _homePlotsProvider = FutureProvider.autoDispose<List<CropPlot>>(
   (ref) => ref.watch(cropPlotRepositoryProvider).getPlots(),
@@ -86,6 +92,7 @@ class HomeScreen extends ConsumerWidget {
                     builder: (forecast) => HomeWeatherCard(
                       forecast: forecast,
                       isOffline: isOffline,
+                      user: user,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),

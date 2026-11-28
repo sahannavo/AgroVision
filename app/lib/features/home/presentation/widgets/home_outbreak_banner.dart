@@ -44,7 +44,7 @@ class HomeOutbreakBanner extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '${alert.reportCount} reports this week in Mawathagama',
+                '${alert.reportCount} reports this week in ${alert.areaLabel}',
                 style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.warning,
                 ),

@@ -196,9 +196,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           button: true,
           label: 'Back',
           child: InkWell(
-            onTap: () => Navigator.of(context).canPop()
-                ? Navigator.of(context).pop()
-                : context.go('/home'),
+            onTap: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/home');
+              }
+            },
             borderRadius: BorderRadius.circular(AppRadius.full),
             child: Container(
               width: 40,

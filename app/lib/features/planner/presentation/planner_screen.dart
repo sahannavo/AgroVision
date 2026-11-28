@@ -163,7 +163,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                   final plannerRepo = ref.read(plannerRepositoryProvider);
                   final engineForecast = weatherAsync.valueOrNull?.daily.map((d) {
                     return EngineDailyForecast(
-                      tempC: d.high,
+                      tempC: d.high.round(),
                       rainPercentage: d.rainChance,
                       rainMm: d.rainChance > 50 ? 16.0 : 0.0,
                     );

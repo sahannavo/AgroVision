@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/crop_plot.dart';
 import '../domain/crop_plot_repository.dart';
 import 'fake_crop_plot_repository.dart';
 import 'firebase_crop_plot_repository.dart';

@@ -28,48 +28,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _notificationsEnabled = true;
 
-  static final List<CropPlot> _defaultPlots = [
-    CropPlot(
-      id: 'plot_1',
-      cropType: 'Tomato',
-      plotName: 'Plot A',
-      variety: 'Thilina var.',
-      plantedDate: DateTime(2024, 10, 12),
-      growthStage: 'Flowering',
-      bed: 'Bed #2',
-      soilType: 'Loam (Reddish Brown)',
-      area: 1.0,
-      areaUnit: 'acre',
-      status: 'Active',
-    ),
-    CropPlot(
-      id: 'plot_2',
-      cropType: 'Green Chilli',
-      plotName: 'Plot B',
-      variety: 'MICH 1',
-      plantedDate: DateTime(2024, 10, 28),
-      growthStage: 'Vegetative',
-      bed: 'East Terraces',
-      soilType: 'Loam (Reddish Brown)',
-      area: 0.8,
-      areaUnit: 'acre',
-      status: 'Active',
-    ),
-    CropPlot(
-      id: 'plot_3',
-      cropType: 'Brinjal',
-      plotName: 'Plot C',
-      variety: 'Padagoda',
-      plantedDate: DateTime(2024, 9, 15),
-      growthStage: 'Fruiting',
-      bed: 'South Garden',
-      soilType: 'Loam (Reddish Brown)',
-      area: 0.7,
-      areaUnit: 'acre',
-      status: 'Active',
-    ),
-  ];
-
   Future<void> _handleSignOut() async {
     try {
       final dynamic authRepo = ref.read(authRepositoryProvider);

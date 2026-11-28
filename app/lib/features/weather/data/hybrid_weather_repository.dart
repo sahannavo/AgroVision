@@ -20,9 +20,16 @@ class HybridWeatherRepository implements WeatherRepository {
 
   Future<String?> _getOpenWeatherApiKey() async {
     try {
-      final doc = await _firestore.collection('config').doc('weather').get();
-      if (doc.exists) {
-        return doc.data()?['apiKey'] as String?;
+      // Check config/weather
+      final configDoc = await _firestore.collection('config').doc('weather').get();
+      if (configDoc.exists && configDoc.data()?['apiKey'] != null) {
+        return configDoc.data()!['apiKey'] as String?;
+      }
+
+      // Check weather/weather
+      final weatherDoc = await _firestore.collection('weather').doc('weather').get();
+      if (weatherDoc.exists && weatherDoc.data()?['apiKey'] != null) {
+        return weatherDoc.data()!['apiKey'] as String?;
       }
     } catch (e) {
       debugPrint('[Weather] Firestore config read error: $e');

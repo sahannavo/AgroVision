@@ -130,7 +130,21 @@ class FirebaseCropPlotRepository implements CropPlotRepository {
 
   @override
   Future<void> deletePlot(String plotId) async {
-    await _collection.doc(plotId).delete();
+    debugPrint('[FirebaseCropPlotRepository] Deleting plot with ID: $plotId');
+    try {
+      await _collection.doc(plotId).delete();
+      // Also delete any document whose cropId field matches plotId
+      final matches = await _collection.where('cropId', isEqualTo: plotId).get();
+      for (final doc in matches.docs) {
+        if (doc.id != plotId) {
+          await doc.reference.delete();
+        }
+      }
+      debugPrint('[FirebaseCropPlotRepository] Successfully deleted plot $plotId');
+    } catch (e) {
+      debugPrint('[FirebaseCropPlotRepository] Error deleting plot: $e');
+      rethrow;
+    }
   }
 
   Map<String, dynamic> _toMap(CropPlot plot, String targetUserId) {
@@ -171,7 +185,7 @@ class FirebaseCropPlotRepository implements CropPlotRepository {
     final double area = (areaVal is num) ? areaVal.toDouble() : 0.0;
 
     return CropPlot(
-      id: data['cropId'] as String? ?? doc.id,
+      id: doc.id,
       userId: data['userId'] as String? ?? '',
       name: data['name'] as String? ?? '',
       cropType: data['cropType'] as String? ?? '',

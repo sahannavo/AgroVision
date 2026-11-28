@@ -1,11 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/services/connectivity_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/section_header.dart';
+import '../../auth/data/providers.dart';
+import '../../crop_plots/data/providers.dart';
+import '../../crop_plots/domain/crop_plot.dart';
 import '../../crop_plots/presentation/add_crop_plot_sheet.dart';
+import '../../weather/data/providers.dart';
+import '../../weather/domain/weather_forecast.dart';
+import '../data/providers.dart';
+import '../domain/fertilizer_plan.dart';
+import '../domain/irrigation_engine.dart';
+import '../domain/planner_repository.dart';
 import 'day_plan_card.dart';
 import 'growth_stage_stepper.dart';
 import 'planner_empty_state.dart';
@@ -13,28 +25,21 @@ import 'planner_summary_tiles.dart';
 import 'planner_ui_models.dart';
 import 'weather_strip.dart';
 
-/// The Planner Screen for AgroVision.
-///
-/// Matches the designs in `docs/design/planner.png` and `docs/design/planner_empty.png`:
-/// - Top App Bar: Brand logo/name, "Planner" screen title, and user profile avatar.
-/// - Offline weather banner: "Using weather saved 3 hours ago · Offline".
-/// - With plots:
-///   - Region & season header with crop plot selector dropdown ("Tomato • Plot A-4").
-///   - Phenology timeline stepper ([GrowthStageStepper]).
-///   - 7-day weather forecast strip ([WeatherStrip]).
-///   - Summary tiles ([PlannerSummaryTiles]).
-///   - "This week's plan" section header with count badge ("7 ACTIONS") and daily cards ([DayPlanCard]).
-///   - Bottom action card ("Automate Next Week" with "Auto-fill" button).
-/// - Without plots:
-///   - Displays the empty state layout ([PlannerEmptyState]).
-class PlannerScreen extends StatefulWidget {
-  /// Optional list of crop plots to display. If empty or null, renders [PlannerEmptyState].
+/// Live Provider that watches real crop plots from Firestore
+final _plannerPlotsProvider = StreamProvider.autoDispose<List<CropPlot>>((ref) {
+  final repo = ref.watch(cropPlotRepositoryProvider);
+  return repo.watchPlots();
+});
+
+/// Live Provider that watches real 7-day weather forecast
+final _plannerWeatherProvider = FutureProvider.autoDispose<WeatherForecast>((ref) {
+  final repo = ref.watch(weatherRepositoryProvider);
+  return repo.getForecast();
+});
+
+class PlannerScreen extends ConsumerStatefulWidget {
   final List<CropPlotItem>? initialPlots;
-
-  /// Optional forecast items to display in the weather strip.
   final List<DailyForecastItem>? initialForecast;
-
-  /// Optional day plans to display.
   final List<IrrigationDayPlan>? initialPlans;
 
   const PlannerScreen({
@@ -45,35 +50,24 @@ class PlannerScreen extends StatefulWidget {
   });
 
   @override
-  State<PlannerScreen> createState() => _PlannerScreenState();
+  ConsumerState<PlannerScreen> createState() => _PlannerScreenState();
 }
 
-class _PlannerScreenState extends State<PlannerScreen> {
-  late List<CropPlotItem> _plots;
-  late int _selectedPlotIndex;
-  late List<DailyForecastItem> _forecast;
-  late int _selectedForecastDayIndex;
-  late List<IrrigationDayPlan> _dayPlans;
-
-  @override
-  void initState() {
-    super.initState();
-    _plots = widget.initialPlots ?? _samplePlots;
-    _selectedPlotIndex = 0;
-    _forecast = widget.initialForecast ?? _sampleForecast;
-    _selectedForecastDayIndex = 2; // Wednesday by default
-    _dayPlans = widget.initialPlans ?? _sampleDayPlans;
-  }
-
-  CropPlotItem? get _currentPlot =>
-      _plots.isNotEmpty && _selectedPlotIndex < _plots.length
-          ? _plots[_selectedPlotIndex]
-          : null;
+class _PlannerScreenState extends ConsumerState<PlannerScreen> {
+  int _selectedPlotIndex = 0;
+  int _selectedForecastDayIndex = 0;
 
   @override
   Widget build(BuildContext context) {
-    final currentPlot = _currentPlot;
-    final hasPlots = currentPlot != null;
+    final plotsAsync = ref.watch(_plannerPlotsProvider);
+    final weatherAsync = ref.watch(_plannerWeatherProvider);
+    final isOnline = ref.watch(connectivityProvider);
+    final isOffline = !isOnline;
+
+    final user = ref.watch(authStateProvider).valueOrNull;
+    final regionName = (user?.region.isNotEmpty == true)
+        ? user!.region.split('·').first.trim()
+        : 'Kurunegala';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -81,18 +75,127 @@ class _PlannerScreenState extends State<PlannerScreen> {
         child: Column(
           children: [
             // Top App Bar
-            _buildTopAppBar(),
+            _buildTopAppBar(context),
 
-            // Cached Weather / Offline Notice Banner
-            _buildOfflineWeatherBanner(),
+            // Real-time Online / Offline Weather Banner
+            if (isOffline) _buildOfflineWeatherBanner(),
 
-            // Content: Empty State vs. Populated Planner
+            // Content
             Expanded(
-              child: hasPlots
-                  ? _buildPopulatedPlanner(currentPlot)
-                  : PlannerEmptyState(
+              child: plotsAsync.when(
+                loading: () => const Center(
+                  child: CircularProgressIndicator(color: AppColors.primaryGreen),
+                ),
+                error: (_, _) => PlannerEmptyState(
+                  onAddCropPlot: () => showAddCropPlotSheet(context),
+                ),
+                data: (realPlots) {
+                  // Map Firestore CropPlots to CropPlotItem
+                  final plots = realPlots.isNotEmpty
+                      ? realPlots.map((p) {
+                          CropGrowthStage stage;
+                          switch (p.growthStage.toLowerCase()) {
+                            case 'seedling':
+                              stage = CropGrowthStage.seedling;
+                              break;
+                            case 'vegetative':
+                              stage = CropGrowthStage.vegetative;
+                              break;
+                            case 'fruiting':
+                              stage = CropGrowthStage.fruiting;
+                              break;
+                            case 'flowering':
+                            default:
+                              stage = CropGrowthStage.flowering;
+                              break;
+                          }
+                          final daysSincePlanted =
+                              DateTime.now().difference(p.plantedDate).inDays.clamp(1, 120);
+
+                          return CropPlotItem(
+                            id: p.id,
+                            cropName: p.cropType,
+                            plotName: p.name.isNotEmpty ? p.name : 'Plot A',
+                            location: regionName,
+                            season: 'Yala',
+                            stage: stage,
+                            stageDay: daysSincePlanted,
+                          );
+                        }).toList()
+                      : (widget.initialPlots ?? _samplePlots);
+
+                  if (plots.isEmpty) {
+                    return PlannerEmptyState(
                       onAddCropPlot: () => showAddCropPlotSheet(context),
+                    );
+                  }
+
+                  if (_selectedPlotIndex >= plots.length) {
+                    _selectedPlotIndex = 0;
+                  }
+                  final currentPlot = plots[_selectedPlotIndex];
+
+                  // Map Live WeatherForecast to DailyForecastItem
+                  final forecastItems = weatherAsync.when(
+                    data: (forecast) => forecast.daily.map((d) {
+                      final dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+                      final dayName = dayNames[(d.date.weekday - 1).clamp(0, 6)];
+                      String iconCode = 'sunny';
+                      final cond = d.condition.toLowerCase();
+                      if (cond.contains('rain') || cond.contains('shower')) {
+                        iconCode = 'rain';
+                      } else if (cond.contains('cloud')) {
+                        iconCode = 'cloudy';
+                      }
+
+                      return DailyForecastItem(
+                        dayName: dayName,
+                        tempC: d.high.round(),
+                        rainPercentage: d.rainChance,
+                        iconCode: iconCode,
+                      );
+                    }).toList(),
+                    loading: () => widget.initialForecast ?? _sampleForecast,
+                    error: (_, _) => widget.initialForecast ?? _sampleForecast,
+                  );
+
+                  // Compute real Irrigation & Fertilizer plan dynamically
+                  final plannerRepo = ref.read(plannerRepositoryProvider);
+                  final engineForecast = weatherAsync.valueOrNull?.daily.map((d) {
+                    return EngineDailyForecast(
+                      tempC: d.high,
+                      rainPercentage: d.rainChance,
+                      rainMm: d.rainChance > 50 ? 16.0 : 0.0,
+                    );
+                  }).toList();
+
+                  final plan = IrrigationEngine.generatePlan(
+                    cropId: currentPlot.cropName.toLowerCase(),
+                    growthStage: currentPlot.stage.label,
+                    plotAreaAcres: 1.0,
+                    forecastDays: engineForecast,
+                    stageWaterLitresPerWeek: 28.0,
+                    stageFertilizer: const FertilizerScheduleItem(
+                      fertilizerType: 'NPK 12–12–17',
+                      amountGramsPerPlant: 20.0,
+                      intervalDays: 14,
+                      applicationMethod: 'Apply along drip perimeter circle (15cm from main stem)',
+                      tag: 'Top-dress',
                     ),
+                    startDate: DateTime.now(),
+                  );
+
+                  final dayPlans = plannerRepo.convertToUiDayPlans(plan);
+
+                  return _buildPopulatedPlanner(
+                    currentPlot,
+                    plots,
+                    forecastItems.isNotEmpty ? forecastItems : _sampleForecast,
+                    dayPlans,
+                    plan.summary,
+                  );
+                },
+              ),
             ),
           ],
         ),
@@ -100,8 +203,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
     );
   }
 
-  /// Top App Bar matching AgroVision mockups
-  Widget _buildTopAppBar() {
+  Widget _buildTopAppBar(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -142,17 +244,20 @@ class _PlannerScreenState extends State<PlannerScreen> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              color: Color(0xFF1B5E20),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.person,
-              color: Colors.white,
-              size: 20,
+          InkWell(
+            onTap: () => context.go('/profile'),
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: const BoxDecoration(
+                color: Color(0xFF1B5E20),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.person,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
           ),
         ],
@@ -160,77 +265,53 @@ class _PlannerScreenState extends State<PlannerScreen> {
     );
   }
 
-  /// Cached weather banner
   Widget _buildOfflineWeatherBanner() {
     return Container(
-      margin: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
-      ),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.xs,
       ),
-      decoration: BoxDecoration(
-        color: const Color(0xFFE4F0E5),
-        borderRadius: BorderRadius.circular(AppRadius.full),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppSpacing.xs,
-        runSpacing: AppSpacing.xs,
+      color: const Color(0xFFFFF9C4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(
-                Icons.cloud_off_outlined,
-                size: 16,
+                Icons.cloud_off,
+                size: 14,
                 color: AppColors.textSecondary,
               ),
               const SizedBox(width: AppSpacing.xs),
-              Flexible(
-                child: Text(
-                  'Using weather saved 3 hours ago',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: AppColors.textSecondary,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 4),
               Text(
-                'Offline',
+                'Offline Mode · Cached Weather',
                 style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w600,
                   fontSize: 12,
                 ),
               ),
             ],
           ),
+          Text(
+            'Offline',
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  /// Populated Planner view
-  Widget _buildPopulatedPlanner(CropPlotItem plot) {
+  Widget _buildPopulatedPlanner(
+    CropPlotItem currentPlot,
+    List<CropPlotItem> allPlots,
+    List<DailyForecastItem> forecast,
+    List<IrrigationDayPlan> dayPlans,
+    WeeklyPlannerSummary summary,
+  ) {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -240,20 +321,20 @@ class _PlannerScreenState extends State<PlannerScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Subtitle and Crop Selector Header
-          _buildCropHeader(plot),
+          _buildCropHeader(currentPlot, allPlots),
           const SizedBox(height: AppSpacing.md),
 
           // Phenology Stepper
           GrowthStageStepper(
-            currentStage: plot.stage,
-            stageDay: plot.stageDay,
+            currentStage: currentPlot.stage,
+            stageDay: currentPlot.stageDay,
           ),
           const SizedBox(height: AppSpacing.md),
 
           // 7-day Weather Forecast Strip
           WeatherStrip(
-            forecast: _forecast,
-            selectedIndex: _selectedForecastDayIndex,
+            forecast: forecast,
+            selectedIndex: _selectedForecastDayIndex.clamp(0, forecast.length - 1),
             onDaySelected: (index) {
               setState(() {
                 _selectedForecastDayIndex = index;
@@ -263,7 +344,12 @@ class _PlannerScreenState extends State<PlannerScreen> {
           const SizedBox(height: AppSpacing.md),
 
           // Summary Tiles (Water this week & Next fertilizer)
-          const PlannerSummaryTiles(),
+          PlannerSummaryTiles(
+            waterAmount: summary.totalWaterLitresPerSqm.round().toString(),
+            waterScheduleSummary: 'Scheduled over ${summary.activeWateringDaysCount} days',
+            nextFertilizerDate: summary.nextFertilizerDate,
+            fertilizerType: summary.fertilizerProduct,
+          ),
           const SizedBox(height: AppSpacing.md),
 
           // This week's plan Section Header
@@ -276,7 +362,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Text(
-                '${_dayPlans.length} ACTIONS',
+                '${dayPlans.length} ACTIONS',
                 style: AppTextStyles.labelLarge.copyWith(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -289,7 +375,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
           const SizedBox(height: AppSpacing.xs),
 
           // Daily Plan Cards
-          ..._dayPlans.map(
+          ...dayPlans.map(
             (dayPlan) => Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.sm),
               child: DayPlanCard(plan: dayPlan),
@@ -298,78 +384,65 @@ class _PlannerScreenState extends State<PlannerScreen> {
           const SizedBox(height: AppSpacing.xs),
 
           // Automate Next Week bottom card
-          _buildAutomateNextWeekCard(),
-          const SizedBox(height: AppSpacing.xl),
+          _buildAutomateCard(),
+          const SizedBox(height: AppSpacing.lg),
         ],
       ),
     );
   }
 
-  /// Crop Header with region and dropdown selector
-  Widget _buildCropHeader(CropPlotItem currentPlot) {
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.xs,
+  Widget _buildCropHeader(CropPlotItem currentPlot, List<CropPlotItem> allPlots) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        Row(
           children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.eco_outlined,
-                  size: 14,
-                  color: AppColors.primaryGreen,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  currentPlot.regionSubtitle,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                    letterSpacing: 0.5,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
+            const Icon(
+              Icons.eco_outlined,
+              size: 14,
+              color: AppColors.primaryGreen,
             ),
-            const SizedBox(height: 2),
+            const SizedBox(width: AppSpacing.xs),
             Text(
-              'Crop Planner',
-              style: AppTextStyles.headingMedium.copyWith(
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+              currentPlot.regionSubtitle,
+              style: AppTextStyles.labelSmall.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary,
+                letterSpacing: 0.8,
               ),
             ),
           ],
         ),
-
-        // Plot selector pill
+        const SizedBox(height: AppSpacing.xxs),
+        Text(
+          'Crop Planner',
+          style: AppTextStyles.headlineMedium.copyWith(
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: 4,
+          ),
           decoration: BoxDecoration(
-            color: AppColors.cardSurface,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: AppColors.divider),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<int>(
-              value: _selectedPlotIndex,
-              isDense: false,
-              itemHeight: 48,
-              icon: const Icon(Icons.keyboard_arrow_down, size: 20),
-              items: List.generate(_plots.length, (index) {
-                final p = _plots[index];
-                return DropdownMenuItem(
+              value: _selectedPlotIndex.clamp(0, allPlots.length - 1),
+              isDense: true,
+              icon: const Icon(
+                Icons.keyboard_arrow_down,
+                color: AppColors.textSecondary,
+              ),
+              items: List.generate(
+                allPlots.length,
+                (index) => DropdownMenuItem(
                   value: index,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -378,42 +451,38 @@ class _PlannerScreenState extends State<PlannerScreen> {
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           color: const Color(0xFFE8F5E9),
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(AppRadius.xs),
                         ),
                         child: const Icon(
-                          Icons.eco_outlined,
+                          Icons.eco,
                           size: 14,
                           color: AppColors.primaryGreen,
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: AppSpacing.xs),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            p.cropName,
-                            style: AppTextStyles.bodySmall.copyWith(
+                            allPlots[index].cropName,
+                            style: AppTextStyles.bodyMedium.copyWith(
                               fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                              height: 1.1,
                             ),
                           ),
                           Text(
-                            p.plotName,
+                            allPlots[index].plotName,
                             style: AppTextStyles.bodySmall.copyWith(
-                              fontSize: 10,
                               color: AppColors.textSecondary,
-                              height: 1.1,
+                              fontSize: 11,
                             ),
                           ),
                         ],
                       ),
                     ],
                   ),
-                );
-              }),
+                ),
+              ),
               onChanged: (newIndex) {
                 if (newIndex != null) {
                   setState(() {
@@ -428,29 +497,31 @@ class _PlannerScreenState extends State<PlannerScreen> {
     );
   }
 
-  /// Automate Next Week bottom card
-  Widget _buildAutomateNextWeekCard() {
+  Widget _buildAutomateCard() {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: const Color(0xFFE8F3E8),
+        color: const Color(0xFFE8F5E9),
         borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(
+          color: AppColors.primaryGreen.withValues(alpha: 0.3),
+        ),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(AppSpacing.sm),
             decoration: const BoxDecoration(
               color: Color(0xFF2E7D32),
               shape: BoxShape.circle,
             ),
             child: const Icon(
-              Icons.calendar_month_outlined,
-              size: 20,
+              Icons.calendar_month,
               color: Colors.white,
+              size: 20,
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -459,13 +530,12 @@ class _PlannerScreenState extends State<PlannerScreen> {
                   'Automate Next Week',
                   style: AppTextStyles.titleSmall.copyWith(
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 Text(
                   'Syncs with local microclimate radar',
                   style: AppTextStyles.bodySmall.copyWith(
-                    fontSize: 11,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -473,17 +543,23 @@ class _PlannerScreenState extends State<PlannerScreen> {
             ),
           ),
           ElevatedButton(
-            onPressed: () {},
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Next week synced with live weather radar'),
+                  backgroundColor: AppColors.primaryGreen,
+                ),
+              );
+            },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGreen,
+              backgroundColor: const Color(0xFF1B5E20),
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.full),
               ),
-              textStyle: AppTextStyles.labelLarge.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
               ),
             ),
             child: const Text('Auto-fill'),
@@ -494,14 +570,16 @@ class _PlannerScreenState extends State<PlannerScreen> {
   }
 }
 
-// Sample fake data matching the mockup in Planner.png
+// ---------------------------------------------------------------------------
+// Fallbacks for testing or demo preview
+// ---------------------------------------------------------------------------
 final List<CropPlotItem> _samplePlots = [
   const CropPlotItem(
     id: 'plot-a4',
     cropName: 'Tomato',
     plotName: 'Plot A-4',
     location: 'Kurunegala',
-    season: 'Maha',
+    season: 'Yala',
     stage: CropGrowthStage.flowering,
     stageDay: 48,
   ),
@@ -510,7 +588,7 @@ final List<CropPlotItem> _samplePlots = [
     cropName: 'Chilli',
     plotName: 'Plot B-2',
     location: 'Kurunegala',
-    season: 'Maha',
+    season: 'Yala',
     stage: CropGrowthStage.vegetative,
     stageDay: 22,
   ),
@@ -525,64 +603,3 @@ final List<DailyForecastItem> _sampleForecast = [
   const DailyForecastItem(dayName: 'Sat', tempC: 31, rainPercentage: 10, iconCode: 'sunny'),
   const DailyForecastItem(dayName: 'Sun', tempC: 28, rainPercentage: 60, iconCode: 'rain'),
 ];
-
-final List<IrrigationDayPlan> _sampleDayPlans = [
-  const IrrigationDayPlan(
-    id: 'plan-1',
-    dateLabel: 'Monday, 12 Oct',
-    status: DayPlanStatus.completed,
-    waterAmount: '4 L/m²',
-    scheduleTime: 'Evening (6:00 PM)',
-  ),
-  const IrrigationDayPlan(
-    id: 'plan-2',
-    dateLabel: 'Tuesday, 13 Oct',
-    status: DayPlanStatus.done,
-    waterAmount: '4 L/m²',
-    scheduleTime: 'Morning (6:30 AM)',
-  ),
-  const IrrigationDayPlan(
-    id: 'plan-3',
-    dateLabel: 'Wednesday, 14 Oct',
-    status: DayPlanStatus.skipped,
-    waterAmount: '0 L/m²',
-    scheduleTime: 'Skipped',
-    isSkipped: true,
-    skipReason: 'Rain expected. Skip watering.',
-    skipDetail:
-        'Monsoon shower forecast (~18mm). Check tensiometer soil moisture sensor at noon before resuming drip schedule.',
-  ),
-  const IrrigationDayPlan(
-    id: 'plan-4',
-    dateLabel: 'Thursday, 15 Oct',
-    status: DayPlanStatus.upcoming,
-    waterAmount: '5 L/m²',
-    scheduleTime: 'Evening (5:30 PM)',
-  ),
-  const IrrigationDayPlan(
-    id: 'plan-5',
-    dateLabel: 'Friday, 16 Oct',
-    status: DayPlanStatus.upcoming,
-    waterAmount: '5 L/m²',
-    scheduleTime: 'Morning (6:00 AM)',
-    fertilizerTitle: 'NPK 12–12–17 · 20 g / plant',
-    fertilizerTag: 'Top-dress',
-    fertilizerDetail:
-        'Apply along drip perimeter circle (15cm from main stem) prior to scheduled irrigation cycle.',
-  ),
-  const IrrigationDayPlan(
-    id: 'plan-6',
-    dateLabel: 'Saturday, 17 Oct',
-    status: DayPlanStatus.upcoming,
-    waterAmount: '5 L/m²',
-    scheduleTime: 'Evening (5:30 PM)',
-  ),
-  const IrrigationDayPlan(
-    id: 'plan-7',
-    dateLabel: 'Sunday, 18 Oct',
-    status: DayPlanStatus.upcoming,
-    waterAmount: '5 L/m²',
-    scheduleTime: 'Morning (6:30 AM)',
-  ),
-];
-

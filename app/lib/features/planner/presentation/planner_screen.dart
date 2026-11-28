@@ -159,7 +159,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                   );
 
                   // Compute real Irrigation & Fertilizer plan dynamically
-                  final plannerRepo = ref.read(plannerRepositoryProvider);
+                  final plannerRepo = ref.read(enginePlannerRepositoryProvider);
                   final engineForecast = weatherAsync.valueOrNull?.daily.map((d) {
                     return EngineDailyForecast(
                       tempC: d.high.round(),

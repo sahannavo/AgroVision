@@ -63,6 +63,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       try {
         final repo = ref.read(cropPlotRepositoryProvider);
         await repo.deletePlot(plot.id);
+
+        // Also clean up user profile region if this was a synthesized plot
+        final authRepo = ref.read(authRepositoryProvider);
+        final user = ref.read(authStateProvider).valueOrNull;
+        if (user != null && user.region.contains('·')) {
+          final district = user.region.split('·').first.trim();
+          await authRepo.saveProfile(user.copyWith(region: district));
+        }
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Crop plot removed successfully.')),
@@ -273,33 +282,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget _buildCropPlotsSection(dynamic providerData, AppUser? user) {
     if (providerData is AsyncValue<List<CropPlot>>) {
       return providerData.when(
-        data: (plots) {
-          if (plots.isNotEmpty) {
-            return _buildPlotsList(plots);
-          }
-          // If Firestore has no custom plots for this user yet, synthesize plot from user.region
-          final userCrops = _cropsFromUser(user);
-          if (userCrops.isNotEmpty) {
-            return _buildPlotsList(userCrops);
-          }
-          return _buildPlotsList([]);
-        },
+        data: (plots) => _buildPlotsList(plots),
         loading: () => const Center(
           child: Padding(
             padding: EdgeInsets.all(AppSpacing.lg),
             child: CircularProgressIndicator(color: AppColors.primary),
           ),
         ),
-        error: (_, _) {
-          final userCrops = _cropsFromUser(user);
-          return _buildPlotsList(userCrops);
-        },
+        error: (_, _) => _buildPlotsList([]),
       );
     }
     if (providerData is List<CropPlot>) {
-      return _buildPlotsList(providerData.isNotEmpty ? providerData : _cropsFromUser(user));
+      return _buildPlotsList(providerData);
     }
-    return _buildPlotsList(_cropsFromUser(user));
+    return _buildPlotsList([]);
   }
 
   List<CropPlot> _cropsFromUser(AppUser? user) {

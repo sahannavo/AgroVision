@@ -38,9 +38,16 @@ final _homePlotsProvider = FutureProvider.autoDispose<List<CropPlot>>(
   (ref) => ref.watch(cropPlotRepositoryProvider).getPlots(),
 );
 
-final _homeAlertsProvider = FutureProvider.autoDispose<List<OutbreakAlert>>(
-  (ref) => ref.watch(alertsRepositoryProvider).getNearby(radiusKm: 8),
-);
+final _homeAlertsProvider = FutureProvider.autoDispose<List<OutbreakAlert>>((ref) {
+  final user = ref.watch(authStateProvider).valueOrNull;
+  final coords = SriLankaDistricts.lookup(user?.region);
+  final repo = ref.watch(alertsRepositoryProvider);
+  return repo.getNearby(
+    latitude: user?.latitude ?? coords.latitude,
+    longitude: user?.longitude ?? coords.longitude,
+    radiusKm: 25,
+  );
+});
 
 final _homeDiagnosesProvider = FutureProvider.autoDispose<List<Diagnosis>>(
   (ref) => ref.watch(diagnosisRepositoryProvider).getHistory(),

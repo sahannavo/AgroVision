@@ -15,3 +15,9 @@ final cropPlotRepositoryProvider = Provider<CropPlotRepository>((ref) {
   }
   return FirebaseCropPlotRepository();
 });
+
+/// Stream provider exposing live crop plots from Firestore
+final cropPlotsStreamProvider = StreamProvider.autoDispose<List<CropPlot>>((ref) {
+  final repo = ref.watch(cropPlotRepositoryProvider);
+  return repo.watchPlots();
+});

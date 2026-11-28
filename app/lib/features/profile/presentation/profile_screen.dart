@@ -82,7 +82,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dynamic providerData = ref.watch(cropPlotRepositoryProvider);
+    final plotsAsync = ref.watch(cropPlotsStreamProvider);
     final user = ref.watch(authStateProvider).valueOrNull;
 
     final displayName = user?.fullName.isNotEmpty == true ? user!.fullName : 'Farmer';
@@ -125,7 +125,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 landSize: landSizeStr,
               ),
               const SizedBox(height: AppSpacing.md),
-              _buildCropPlotsSection(providerData),
+              _buildCropPlotsSection(plotsAsync),
               const SizedBox(height: AppSpacing.md),
               SettingsSection(
                 notificationsEnabled: _notificationsEnabled,

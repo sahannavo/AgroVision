@@ -78,6 +78,48 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (mounted) context.go('/login');
   }
 
+  Future<void> _handleDeletePlot(CropPlot plot) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete crop plot?'),
+        content: Text('Are you sure you want to remove "${plot.plotName}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: AppColors.textOnPrimary,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        final repo = ref.read(cropPlotRepositoryProvider);
+        await repo.deletePlot(plot.id);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Crop plot removed successfully.')),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error deleting plot: $e')),
+          );
+        }
+      }
+    }
+  }
+
   void _openAddSheet([CropPlot? plot]) =>
       showAddCropPlotSheet(context, plot: plot);
 
@@ -388,7 +430,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           )
         else
           ...plots.map(
-            (plot) => CropPlotTile(plot: plot, onEdit: (p) => _openAddSheet(p)),
+            (plot) => CropPlotTile(
+              plot: plot,
+              onEdit: (p) => _openAddSheet(p),
+              onDelete: (p) => _handleDeletePlot(p),
+            ),
           ),
         const SizedBox(height: AppSpacing.xs),
         SizedBox(

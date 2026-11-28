@@ -101,6 +101,53 @@ class _AddCropPlotSheetState extends ConsumerState<AddCropPlotSheet> {
     }
   }
 
+  Future<void> _delete() async {
+    if (widget.plot == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete crop plot?'),
+        content: Text('Are you sure you want to remove "${widget.plot!.name.isNotEmpty ? widget.plot!.name : widget.plot!.cropType}"? This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: AppColors.textOnPrimary,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    setState(() => _saving = true);
+    try {
+      final repo = ref.read(cropPlotRepositoryProvider);
+      await repo.deletePlot(widget.plot!.id);
+      if (mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Crop plot removed successfully.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to delete plot: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _save() async {
     if (_date.isAfter(DateTime.now())) {
       setState(() => _dateErr = 'Planted date cannot be in the future');
@@ -514,6 +561,31 @@ class _AddCropPlotSheetState extends ConsumerState<AddCropPlotSheet> {
                     ),
                   ),
                 ),
+                if (isEdit) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      onPressed: _saving ? null : _delete,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        side: const BorderSide(color: AppColors.error),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                      ),
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      label: Text(
+                        'Remove this plot',
+                        style: AppTextStyles.labelLarge.copyWith(
+                          color: AppColors.error,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.sm),
                 Center(
                   child: TextButton(

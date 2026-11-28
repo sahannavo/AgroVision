@@ -8,10 +8,16 @@ import '../../crop_plots/domain/crop_plot.dart';
 
 /// Individual tile in the "My crop plots" list on [ProfileScreen].
 class CropPlotTile extends StatelessWidget {
-  const CropPlotTile({super.key, required this.plot, this.onEdit});
+  const CropPlotTile({
+    super.key,
+    required this.plot,
+    this.onEdit,
+    this.onDelete,
+  });
 
   final CropPlot plot;
   final ValueChanged<CropPlot>? onEdit;
+  final ValueChanged<CropPlot>? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -102,27 +108,45 @@ class CropPlotTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Semantics(
-                button: true,
-                label: 'Edit ${plot.plotName}',
-                child: InkWell(
-                  onTap: () => onEdit?.call(plot),
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: 48,
-                      minHeight: 48,
-                    ),
-                    child: Container(
-                      alignment: Alignment.topRight,
-                      child: const Icon(
-                        Icons.edit_outlined,
-                        size: 20,
-                        color: AppColors.textSecondary,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Semantics(
+                    button: true,
+                    label: 'Edit ${plot.plotName}',
+                    child: InkWell(
+                      onTap: () => onEdit?.call(plot),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      child: Container(
+                        padding: const EdgeInsets.all(AppSpacing.xs),
+                        child: const Icon(
+                          Icons.edit_outlined,
+                          size: 20,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  if (onDelete != null) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    Semantics(
+                      button: true,
+                      label: 'Delete ${plot.plotName}',
+                      child: InkWell(
+                        onTap: () => onDelete?.call(plot),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        child: Container(
+                          padding: const EdgeInsets.all(AppSpacing.xs),
+                          child: const Icon(
+                            Icons.delete_outline,
+                            size: 20,
+                            color: AppColors.error,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ],
           ),

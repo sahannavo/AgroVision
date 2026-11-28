@@ -14,6 +14,7 @@ import 'profile_header.dart';
 import 'settings_section.dart';
 import '../../crop_plots/data/providers.dart';
 import '../../auth/data/providers.dart';
+import '../../auth/domain/app_user.dart';
 
 /// Profile screen displaying farmer details, farm information,
 /// crop plots list with add/edit actions, settings, and logout.

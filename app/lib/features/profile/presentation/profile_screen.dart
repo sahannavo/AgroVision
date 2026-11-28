@@ -125,7 +125,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 landSize: landSizeStr,
               ),
               const SizedBox(height: AppSpacing.md),
-              _buildCropPlotsSection(plotsAsync),
+              _buildCropPlotsSection(plotsAsync, user),
               const SizedBox(height: AppSpacing.md),
               SettingsSection(
                 notificationsEnabled: _notificationsEnabled,
@@ -265,21 +265,61 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Widget _buildCropPlotsSection(dynamic providerData) {
+  Widget _buildCropPlotsSection(dynamic providerData, AppUser? user) {
     if (providerData is AsyncValue<List<CropPlot>>) {
       return providerData.when(
-        data: (plots) => _buildPlotsList(plots.isNotEmpty ? plots : _defaultPlots),
+        data: (plots) {
+          if (plots.isNotEmpty) {
+            return _buildPlotsList(plots);
+          }
+          // If Firestore has no custom plots for this user yet, synthesize plot from user.region
+          final userCrops = _cropsFromUser(user);
+          if (userCrops.isNotEmpty) {
+            return _buildPlotsList(userCrops);
+          }
+          return _buildPlotsList([]);
+        },
         loading: () => const Center(
           child: Padding(
             padding: EdgeInsets.all(AppSpacing.lg),
             child: CircularProgressIndicator(color: AppColors.primary),
           ),
         ),
-        error: (_, _) => _buildPlotsList(_defaultPlots),
+        error: (_, _) {
+          final userCrops = _cropsFromUser(user);
+          return _buildPlotsList(userCrops);
+        },
       );
     }
-    if (providerData is List<CropPlot>) return _buildPlotsList(providerData.isNotEmpty ? providerData : _defaultPlots);
-    return _buildPlotsList(_defaultPlots);
+    if (providerData is List<CropPlot>) {
+      return _buildPlotsList(providerData.isNotEmpty ? providerData : _cropsFromUser(user));
+    }
+    return _buildPlotsList(_cropsFromUser(user));
+  }
+
+  List<CropPlot> _cropsFromUser(AppUser? user) {
+    if (user == null || user.region.isEmpty) return [];
+    final parts = user.region.split('·');
+    if (parts.length < 2) return [];
+    final cropNames = parts[1].split(',').map((c) => c.trim()).where((c) => c.isNotEmpty).toList();
+    if (cropNames.isEmpty) return [];
+
+    return cropNames.map((cropName) {
+      return CropPlot(
+        id: '${cropName.toLowerCase()}_plot',
+        userId: user.uid,
+        cropType: cropName,
+        plotName: '$cropName · Plot A',
+        variety: cropName == 'Eggplant' ? 'Padagoda' : (cropName == 'Tomato' ? 'Thilina var.' : 'Local var.'),
+        plantedDate: DateTime.now().subtract(const Duration(days: 20)),
+        growthStage: 'Vegetative',
+        bed: 'Main Field',
+        soilType: user.soilType.isNotEmpty ? user.soilType : 'Loam',
+        area: user.landSize > 0 ? (user.landSize / cropNames.length) : 1.0,
+        areaUnit: 'acre',
+        status: 'Active',
+      );
+    }).toList();
   }
 
   Widget _buildPlotsList(List<CropPlot> plots) {

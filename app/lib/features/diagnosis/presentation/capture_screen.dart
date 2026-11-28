@@ -357,7 +357,13 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen>
           right: 0,
           child: CameraTopBar(
             flashMode: _flashMode,
-            onBackPressed: () => context.pop(),
+            onBackPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/home');
+              }
+            },
             onFlashPressed: _cycleFlash,
           ),
         ),

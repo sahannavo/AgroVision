@@ -5,7 +5,7 @@ import '../domain/irrigation_engine.dart';
 import '../presentation/planner_ui_models.dart';
 
 /// Abstract repository interface for irrigation and fertilizer planning.
-abstract class PlannerRepository {
+abstract class EnginePlannerRepository {
   /// Generates a 7-day irrigation and fertilizer plan for the given [cropId].
   Future<FullIrrigationPlan> planFor(
     String cropId, {
@@ -18,14 +18,14 @@ abstract class PlannerRepository {
   List<IrrigationDayPlan> convertToUiDayPlans(FullIrrigationPlan plan);
 }
 
-/// Offline, local implementation of [PlannerRepository].
+/// Offline, local implementation of [EnginePlannerRepository].
 ///
 /// Features:
 /// - Reads from static crop stage baselines derived from `irrigation_requirements.json`.
 /// - Integrates with [IrrigationEngine] to compute 7-day schedules.
 /// - Caches generated plans locally in memory for offline retrieval.
 /// - Respects the `USE_FAKES` environment define.
-class LocalPlannerRepository implements PlannerRepository {
+class LocalPlannerRepository implements EnginePlannerRepository {
   /// Local cache simulating offline persistent storage for irrigationSchedules.
   final Map<String, FullIrrigationPlan> _scheduleCache = {};
 

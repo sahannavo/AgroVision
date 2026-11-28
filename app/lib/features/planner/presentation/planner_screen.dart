@@ -17,7 +17,6 @@ import '../../weather/domain/weather_forecast.dart';
 import '../data/providers.dart';
 import '../domain/fertilizer_plan.dart';
 import '../domain/irrigation_engine.dart';
-import '../domain/planner_repository.dart';
 import 'day_plan_card.dart';
 import 'growth_stage_stepper.dart';
 import 'planner_empty_state.dart';

@@ -7,6 +7,7 @@ import '../../features/alerts/presentation/alerts_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_account_screen.dart';
 import '../../features/auth/presentation/register_farm_screen.dart';
+import '../../features/diagnosis/domain/diagnosis.dart';
 import '../../features/diagnosis/presentation/capture_screen.dart';
 import '../../features/diagnosis/presentation/result_screen.dart';
 import '../../features/history/presentation/history_screen.dart';
@@ -59,7 +60,9 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.diagnoseResult,
       parentNavigatorKey: rootNavigatorKey,
-      builder: (context, state) => const ResultScreen(),
+      builder: (context, state) => ResultScreen(
+        diagnosis: state.extra as Diagnosis?,
+      ),
     ),
     GoRoute(
       path: AppRoutes.advisor,

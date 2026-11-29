@@ -39,24 +39,8 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   bool _isSaved = false;
   bool _isSaving = false;
 
-  Diagnosis _resolveDiagnosis() {
-    if (widget.diagnosis != null) return widget.diagnosis!;
-
-    // Fallback default sample diagnosis if none provided
-    return Diagnosis(
-      id: 'diag-fallback-001',
-      userId: 'user-001',
-      cropType: 'Tomato',
-      imagePath: 'assets/images/placeholder_logo.png',
-      predictedClass: DiseaseClass.earlyBlight,
-      confidence: 0.92,
-      topMatches: const [
-        TopMatch(diseaseClass: DiseaseClass.earlyBlight, confidence: 0.92),
-        TopMatch(diseaseClass: DiseaseClass.bacterialSpot, confidence: 0.08),
-      ],
-      diagnosedAt: DateTime.now(),
-      syncStatus: SyncStatus.pending,
-    );
+  Diagnosis? _resolveDiagnosis() {
+    return widget.diagnosis;
   }
 
   Future<void> _handleSaveToHistory(Diagnosis diagnosis) async {
@@ -105,6 +89,43 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   @override
   Widget build(BuildContext context) {
     final diagnosis = _resolveDiagnosis();
+    if (diagnosis == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => context.canPop() ? context.pop() : _navigateToCapture(),
+          ),
+          title: const Text('Diagnosis Result'),
+        ),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.camera_alt_outlined, size: 64, color: AppColors.textSecondary),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'No leaf scan available',
+                style: AppTextStyles.titleMedium.copyWith(color: AppColors.textPrimary),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Please capture or upload a leaf photo to diagnose.',
+                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              ElevatedButton.icon(
+                onPressed: _navigateToCapture,
+                icon: const Icon(Icons.camera),
+                label: const Text('Scan Leaf'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final isHealthy = diagnosis.predictedClass == DiseaseClass.healthy ||
         diagnosis.diseaseInfo.isHealthy;
     final isLowConfidence =

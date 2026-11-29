@@ -434,12 +434,41 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           child: DropdownButtonHideUnderline(
             child: DropdownButton<int>(
               value: _selectedPlotIndex.clamp(0, allPlots.length - 1),
-              isDense: true,
-              itemHeight: 56,
+              isDense: false,
+              itemHeight: kMinInteractiveDimension + 16,
               icon: const Icon(
                 Icons.keyboard_arrow_down,
                 color: AppColors.textSecondary,
               ),
+              selectedItemBuilder: (context) {
+                return List.generate(
+                  allPlots.length,
+                  (index) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8F5E9),
+                          borderRadius: BorderRadius.circular(AppRadius.xs),
+                        ),
+                        child: const Icon(
+                          Icons.eco,
+                          size: 14,
+                          color: AppColors.primaryGreen,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        '${allPlots[index].cropName} (${allPlots[index].plotName})',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
               items: List.generate(
                 allPlots.length,
                 (index) => DropdownMenuItem(

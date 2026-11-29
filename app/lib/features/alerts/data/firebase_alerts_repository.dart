@@ -22,7 +22,7 @@ class FirebaseAlertsRepository implements AlertsRepository {
   final FirebaseFirestore _firestore;
   final Set<String> _readAlertIds = {};
 
-  static double _calculateDistanceKm(
+  static double calculateDistanceKm(
     double lat1,
     double lon1,
     double lat2,
@@ -126,7 +126,7 @@ class FirebaseAlertsRepository implements AlertsRepository {
           }
           final maxDist = radiusKm ?? 35.0;
           return alerts.where((alert) {
-            final dist = _calculateDistanceKm(
+            final dist = calculateDistanceKm(
               latitude,
               longitude,
               alert.approxLatitude,
@@ -151,7 +151,7 @@ class FirebaseAlertsRepository implements AlertsRepository {
       }
       final maxDist = radiusKm ?? 35.0;
       return alerts.where((alert) {
-        final dist = _calculateDistanceKm(
+        final dist = calculateDistanceKm(
           latitude,
           longitude,
           alert.approxLatitude,
@@ -169,4 +169,6 @@ class FirebaseAlertsRepository implements AlertsRepository {
   Future<void> markRead(String alertId) async {
     _readAlertIds.add(alertId);
   }
+
+  void dispose() {}
 }

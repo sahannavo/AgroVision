@@ -121,7 +121,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                             stageDay: daysSincePlanted,
                           );
                         }).toList()
-                      : (widget.initialPlots ?? _samplePlots);
+                      : (widget.initialPlots ?? const []);
 
                   if (plots.isEmpty) {
                     return PlannerEmptyState(
@@ -572,27 +572,6 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
 // ---------------------------------------------------------------------------
 // Fallbacks for testing or demo preview
 // ---------------------------------------------------------------------------
-final List<CropPlotItem> _samplePlots = [
-  const CropPlotItem(
-    id: 'plot-a4',
-    cropName: 'Tomato',
-    plotName: 'Plot A-4',
-    location: 'Kurunegala',
-    season: 'Yala',
-    stage: CropGrowthStage.flowering,
-    stageDay: 48,
-  ),
-  const CropPlotItem(
-    id: 'plot-b2',
-    cropName: 'Chilli',
-    plotName: 'Plot B-2',
-    location: 'Kurunegala',
-    season: 'Yala',
-    stage: CropGrowthStage.vegetative,
-    stageDay: 22,
-  ),
-];
-
 final List<DailyForecastItem> _sampleForecast = [
   const DailyForecastItem(dayName: 'Mon', tempC: 31, rainPercentage: 0, iconCode: 'sunny'),
   const DailyForecastItem(dayName: 'Tue', tempC: 29, rainPercentage: 10, iconCode: 'sunny'),

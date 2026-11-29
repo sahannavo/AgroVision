@@ -298,31 +298,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return _buildPlotsList([]);
   }
 
-  List<CropPlot> _cropsFromUser(AppUser? user) {
-    if (user == null || user.region.isEmpty) return [];
-    final parts = user.region.split('·');
-    if (parts.length < 2) return [];
-    final cropNames = parts[1].split(',').map((c) => c.trim()).where((c) => c.isNotEmpty).toList();
-    if (cropNames.isEmpty) return [];
-
-    return cropNames.map((cropName) {
-      return CropPlot(
-        id: '${cropName.toLowerCase()}_plot',
-        userId: user.uid,
-        cropType: cropName,
-        plotName: '$cropName · Plot A',
-        variety: cropName == 'Eggplant' ? 'Padagoda' : (cropName == 'Tomato' ? 'Thilina var.' : 'Local var.'),
-        plantedDate: DateTime.now().subtract(const Duration(days: 20)),
-        growthStage: 'Vegetative',
-        bed: 'Main Field',
-        soilType: user.soilType.isNotEmpty ? user.soilType : 'Loam',
-        area: user.landSize > 0 ? (user.landSize / cropNames.length) : 1.0,
-        areaUnit: 'acre',
-        status: 'Active',
-      );
-    }).toList();
-  }
-
   Widget _buildPlotsList(List<CropPlot> plots) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -109,8 +109,46 @@ class HomeScreen extends ConsumerWidget {
                     _AsyncSection<List<OutbreakAlert>>(
                       value: alerts,
                       loading: const HomeLoadingCard(),
-                      error: const HomeErrorCard(label: 'Alerts unavailable'),
-                      empty: const HomeErrorCard(label: 'No nearby alerts'),
+                      error: const SizedBox.shrink(),
+                      empty: Container(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        decoration: BoxDecoration(
+                          color: AppColors.successLight,
+                          borderRadius: AppRadius.borderLg,
+                          border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.verified_user_outlined,
+                              color: AppColors.primary,
+                              size: 28,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'No active disease risks in your area',
+                                    style: AppTextStyles.labelMedium.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Surveillance indicates healthy crops within 35 km.',
+                                    style: AppTextStyles.bodySmall.copyWith(
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                       builder: (items) => HomeOutbreakBanner(
                         alert: items.first,
                         onViewSteps: () => _go(context, '/alerts'),

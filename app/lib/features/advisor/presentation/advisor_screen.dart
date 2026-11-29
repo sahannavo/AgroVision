@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/sri_lanka_districts.dart';
 import '../../../core/services/ai_assistant_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../auth/data/providers.dart';
 import '../data/providers.dart';
 import '../../weather/data/providers.dart';
 import '../domain/planting_recommendation.dart';
@@ -24,22 +26,22 @@ import 'widgets/crop_match_card.dart';
 /// Does not show a bottom navigation bar, and features a back arrow button.
 class AdvisorScreen extends ConsumerStatefulWidget {
   /// Optional initial soil type filter.
-  final String initialSoil;
+  final String? initialSoil;
 
   /// Optional initial cultivation season filter.
   final String initialSeason;
 
   /// Optional initial field location.
-  final String initialLocation;
+  final String? initialLocation;
 
   /// Whether to automatically fetch recommendations on initial build.
   final bool autoFetch;
 
   const AdvisorScreen({
     super.key,
-    this.initialSoil = 'Loam',
+    this.initialSoil,
     this.initialSeason = AdvisorInputCard.yalaSeason,
-    this.initialLocation = 'Kurunegala, NW',
+    this.initialLocation,
     this.autoFetch = false,
   });
 
@@ -62,8 +64,10 @@ class _AdvisorScreenState extends ConsumerState<AdvisorScreen> {
   @override
   void initState() {
     super.initState();
-    _location = widget.initialLocation;
-    _selectedSoil = widget.initialSoil;
+    final user = ref.read(authStateProvider).valueOrNull;
+    final district = SriLankaDistricts.extractDistrict(user?.region);
+    _location = widget.initialLocation ?? '$district, LK';
+    _selectedSoil = widget.initialSoil ?? (user?.soilType.isNotEmpty == true ? user!.soilType : 'Loam');
     _selectedSeason = widget.initialSeason;
 
     if (widget.autoFetch) {
@@ -138,13 +142,17 @@ class _AdvisorScreenState extends ConsumerState<AdvisorScreen> {
   }
 
   void _handleDetectLocation() {
+    final user = ref.read(authStateProvider).valueOrNull;
+    final district = SriLankaDistricts.extractDistrict(user?.region);
+    final detected = '$district, LK';
+
     setState(() {
-      _location = 'Kurunegala, NW';
+      _location = detected;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Field location detected: Kurunegala, NW'),
+        content: Text('Field location detected: $detected'),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.textPrimary,
         shape: RoundedRectangleBorder(borderRadius: AppRadius.borderMd),

@@ -239,6 +239,9 @@ class _OutbreakMapViewState extends State<OutbreakMapView> {
     final active = widget.alerts
         .where((a) => a.severity != AlertSeverity.peripheral)
         .length;
+    final districtName = widget.userPlot.plotName.replaceAll('Farm Plot', '').trim();
+    final displayDistrict = districtName.isNotEmpty ? districtName : 'Your Region';
+
     return Positioned(
       top: AppSpacing.md,
       left: AppSpacing.lg,
@@ -259,11 +262,16 @@ class _OutbreakMapViewState extends State<OutbreakMapView> {
         ),
         child: Row(
           children: [
-            const _Dot(color: AppColors.highRisk, size: 10),
+            _Dot(
+              color: active > 0 ? AppColors.highRisk : AppColors.primary,
+              size: 10,
+            ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: Text('Kurunegala · $active Active Risk Zones',
-                  style: AppTextStyles.titleSmall),
+              child: Text(
+                '$displayDistrict · $active Active Risk ${active == 1 ? 'Zone' : 'Zones'}',
+                style: AppTextStyles.titleSmall,
+              ),
             ),
             Semantics(
               label: 'Re-centre map',

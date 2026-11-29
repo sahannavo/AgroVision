@@ -1,14 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/constants/sri_lanka_districts.dart';
+import '../../auth/data/providers.dart';
 import '../domain/alerts_repository.dart';
 import 'fake_alerts_repository.dart';
+import 'firebase_alerts_repository.dart';
 import '../domain/outbreak_alert.dart';
 
-const bool kUseFakes = bool.fromEnvironment('USE_FAKES', defaultValue: true);
+const bool kUseFakes = bool.fromEnvironment('USE_FAKES', defaultValue: false);
 
 /// Provider exposing the [AlertsRepository] instance.
+/// Uses [FirebaseAlertsRepository] when live, or [FakeAlertsRepository] when USE_FAKES=true.
 final alertsRepositoryProvider = Provider<AlertsRepository>((ref) {
-  return FakeAlertsRepository();
+  if (kUseFakes) {
+    return FakeAlertsRepository();
+  }
+  return FirebaseAlertsRepository();
 });
 
 class AlertsData {
@@ -26,14 +33,24 @@ class AlertsData {
 }
 
 final alertsDataProvider = FutureProvider<AlertsData>((ref) async {
-  final alerts = await ref.watch(alertsRepositoryProvider).getNearby();
+  final user = ref.watch(authStateProvider).valueOrNull;
+  final coords = SriLankaDistricts.lookup(user?.region);
+  final districtName = SriLankaDistricts.extractDistrict(user?.region);
+
+  final alerts = await ref.watch(alertsRepositoryProvider).getNearby(
+    latitude: user?.latitude ?? coords.latitude,
+    longitude: user?.longitude ?? coords.longitude,
+    radiusKm: 35,
+  );
+
   return AlertsData(
     alerts: alerts,
     lastUpdated: DateTime.now(),
-    userPlot: const UserPlotLocation(
-      latitude: 7.4863,
-      longitude: 80.3623,
-      plotName: 'Kurunegala plot',
+    userPlot: UserPlotLocation(
+      latitude: user?.latitude ?? coords.latitude,
+      longitude: user?.longitude ?? coords.longitude,
+      plotName: '$districtName Farm Plot',
     ),
+    seasonSummary: 'Maha season surveillance · $districtName Zone',
   );
 });

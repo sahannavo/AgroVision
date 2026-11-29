@@ -2,19 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/weather_forecast.dart';
 import '../domain/weather_repository.dart';
 import 'fake_weather_repository.dart';
-import 'firebase_weather_repository.dart';
+import 'hybrid_weather_repository.dart';
 
-const bool kUseFakes = bool.fromEnvironment('USE_FAKES', defaultValue: true);
+const bool kUseFakes = bool.fromEnvironment('USE_FAKES', defaultValue: false);
 
 /// Provider exposing the [WeatherRepository] instance.
 ///
 /// Uses [FakeWeatherRepository] by default when developing locally or running UI tests.
-/// Switches to [FirebaseWeatherRepository] when built with `--dart-define=USE_FAKES=false`.
+/// Uses [HybridWeatherRepository] for live weather data (OpenWeatherMap + Open-Meteo fallback).
 final weatherRepositoryProvider = Provider<WeatherRepository>((ref) {
   if (kUseFakes) {
     return FakeWeatherRepository();
   }
-  return FirebaseWeatherRepository();
+  return HybridWeatherRepository();
 });
 
 /// Async provider that fetches the latest [WeatherForecast] once on first read.

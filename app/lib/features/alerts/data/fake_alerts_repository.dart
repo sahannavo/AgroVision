@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import '../domain/alerts_repository.dart';
 import '../domain/outbreak_alert.dart';
 
@@ -78,7 +79,20 @@ class FakeAlertsRepository implements AlertsRepository {
     double? radiusKm,
   }) async {
     await Future<void>.delayed(delay);
-    return List.unmodifiable(_alerts);
+    if (latitude == null || longitude == null) {
+      return List.unmodifiable(_alerts);
+    }
+
+    final maxDist = radiusKm ?? 30.0;
+    // Calculate simple haversine distance
+    final filtered = _alerts.where((alert) {
+      final dLat = (alert.approxLatitude - latitude) * 111.0;
+      final dLon = (alert.approxLongitude - longitude) * 111.0 * 0.98;
+      final distKm = sqrt(dLat * dLat + dLon * dLon);
+      return distKm <= (maxDist + alert.radiusKm);
+    }).toList();
+
+    return List.unmodifiable(filtered);
   }
 
   @override

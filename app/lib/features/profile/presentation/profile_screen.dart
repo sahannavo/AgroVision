@@ -14,6 +14,7 @@ import 'profile_header.dart';
 import 'settings_section.dart';
 import '../../crop_plots/data/providers.dart';
 import '../../auth/data/providers.dart';
+import '../../auth/domain/app_user.dart';
 
 /// Profile screen displaying farmer details, farm information,
 /// crop plots list with add/edit actions, settings, and logout.
@@ -27,48 +28,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _notificationsEnabled = true;
 
-  static final List<CropPlot> _defaultPlots = [
-    CropPlot(
-      id: 'plot_1',
-      cropType: 'Tomato',
-      plotName: 'Plot A',
-      variety: 'Thilina var.',
-      plantedDate: DateTime(2024, 10, 12),
-      growthStage: 'Flowering',
-      bed: 'Bed #2',
-      soilType: 'Loam (Reddish Brown)',
-      area: 1.0,
-      areaUnit: 'acre',
-      status: 'Active',
-    ),
-    CropPlot(
-      id: 'plot_2',
-      cropType: 'Green Chilli',
-      plotName: 'Plot B',
-      variety: 'MICH 1',
-      plantedDate: DateTime(2024, 10, 28),
-      growthStage: 'Vegetative',
-      bed: 'East Terraces',
-      soilType: 'Loam (Reddish Brown)',
-      area: 0.8,
-      areaUnit: 'acre',
-      status: 'Active',
-    ),
-    CropPlot(
-      id: 'plot_3',
-      cropType: 'Brinjal',
-      plotName: 'Plot C',
-      variety: 'Padagoda',
-      plantedDate: DateTime(2024, 9, 15),
-      growthStage: 'Fruiting',
-      bed: 'South Garden',
-      soilType: 'Loam (Reddish Brown)',
-      area: 0.7,
-      areaUnit: 'acre',
-      status: 'Active',
-    ),
-  ];
-
   Future<void> _handleSignOut() async {
     try {
       final dynamic authRepo = ref.read(authRepositoryProvider);
@@ -77,12 +36,73 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (mounted) context.go('/login');
   }
 
+  Future<void> _handleDeletePlot(CropPlot plot) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete crop plot?'),
+        content: Text('Are you sure you want to remove "${plot.plotName}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: AppColors.textOnPrimary,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        final repo = ref.read(cropPlotRepositoryProvider);
+        await repo.deletePlot(plot.id);
+
+        // Also clean up user profile region if this was a synthesized plot
+        final authRepo = ref.read(authRepositoryProvider);
+        final user = ref.read(authStateProvider).valueOrNull;
+        if (user != null && user.region.contains('·')) {
+          final district = user.region.split('·').first.trim();
+          await authRepo.saveProfile(user.copyWith(region: district));
+        }
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Crop plot removed successfully.')),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error deleting plot: $e')),
+          );
+        }
+      }
+    }
+  }
+
   void _openAddSheet([CropPlot? plot]) =>
       showAddCropPlotSheet(context, plot: plot);
 
   @override
   Widget build(BuildContext context) {
-    final dynamic providerData = ref.watch(cropPlotRepositoryProvider);
+    final plotsAsync = ref.watch(cropPlotsStreamProvider);
+    final user = ref.watch(authStateProvider).valueOrNull;
+
+    final displayName = user?.fullName.isNotEmpty == true ? user!.fullName : 'Farmer';
+    final displayEmail = user?.email.isNotEmpty == true ? user!.email : 'farmer@agrovision.lk';
+    final regionParts = (user?.region ?? 'Kurunegala District').split('·');
+    final district = regionParts.first.trim();
+    final soil = user?.soilType.isNotEmpty == true ? user!.soilType : 'Loam (Reddish Brown)';
+    final landSizeStr = (user?.landSize != null && user!.landSize > 0)
+        ? '${user.landSize.toStringAsFixed(1)} acres'
+        : '2.5 acres';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -98,8 +118,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               _buildTopBar(context),
               const SizedBox(height: AppSpacing.md),
               ProfileHeader(
-                name: 'Nimal Perera',
-                email: 'nimal.kurunegala@agrovision.lk',
+                name: displayName,
+                email: displayEmail,
                 role: 'Nightshade Specialist',
                 season: "Maha '24",
                 onEdit: () => ScaffoldMessenger.of(context).showSnackBar(
@@ -107,15 +127,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              const FarmInfoCard(
-                district: 'Kurunegala District',
-                location: 'Kurunegala',
+              FarmInfoCard(
+                district: district.contains('District') ? district : '$district District',
+                location: district.replaceAll('District', '').trim(),
                 province: 'NW Province',
-                soilType: 'Loam (Reddish Brown)',
-                landSize: '2.5 acres',
+                soilType: soil,
+                landSize: landSizeStr,
               ),
               const SizedBox(height: AppSpacing.md),
-              _buildCropPlotsSection(providerData),
+              _buildCropPlotsSection(plotsAsync, user),
               const SizedBox(height: AppSpacing.md),
               SettingsSection(
                 notificationsEnabled: _notificationsEnabled,
@@ -185,9 +205,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           button: true,
           label: 'Back',
           child: InkWell(
-            onTap: () => Navigator.of(context).canPop()
-                ? Navigator.of(context).pop()
-                : context.go('/home'),
+            onTap: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/home');
+              }
+            },
             borderRadius: BorderRadius.circular(AppRadius.full),
             child: Container(
               width: 40,
@@ -255,7 +279,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Widget _buildCropPlotsSection(dynamic providerData) {
+  Widget _buildCropPlotsSection(dynamic providerData, AppUser? user) {
     if (providerData is AsyncValue<List<CropPlot>>) {
       return providerData.when(
         data: (plots) => _buildPlotsList(plots),
@@ -265,34 +289,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: CircularProgressIndicator(color: AppColors.primary),
           ),
         ),
-        error: (_, _) => Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.error),
-          ),
-          child: Column(
-            children: [
-              Text(
-                'Failed to load crop plots',
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.error,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              TextButton(
-                onPressed: () => setState(() {}),
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
+        error: (_, _) => _buildPlotsList([]),
       );
     }
-    if (providerData is List<CropPlot>) return _buildPlotsList(providerData);
-    return _buildPlotsList(_defaultPlots);
+    if (providerData is List<CropPlot>) {
+      return _buildPlotsList(providerData);
+    }
+    return _buildPlotsList([]);
   }
 
   Widget _buildPlotsList(List<CropPlot> plots) {
@@ -360,7 +363,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           )
         else
           ...plots.map(
-            (plot) => CropPlotTile(plot: plot, onEdit: (p) => _openAddSheet(p)),
+            (plot) => CropPlotTile(
+              plot: plot,
+              onEdit: (p) => _openAddSheet(p),
+              onDelete: (p) => _handleDeletePlot(p),
+            ),
           ),
         const SizedBox(height: AppSpacing.xs),
         SizedBox(

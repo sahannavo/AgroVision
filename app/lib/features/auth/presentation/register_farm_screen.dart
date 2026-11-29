@@ -7,6 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../crop_plots/data/providers.dart';
+import '../../crop_plots/domain/crop_plot.dart';
 import '../data/providers.dart';
 import 'register_account_screen.dart';
 import 'validators.dart';
@@ -120,6 +122,29 @@ class _RegisterFarmScreenState extends ConsumerState<RegisterFarmScreen> {
         await authRepo.saveProfile(
           user.copyWith(region: '$region · ${_selectedCrops.join(', ')}'),
         );
+
+        // Automatically create cropProfiles in Firestore for each selected crop
+        try {
+          final cropRepo = ref.read(cropPlotRepositoryProvider);
+          for (final crop in _selectedCrops) {
+            await cropRepo.addPlot(
+              CropPlot(
+                userId: user.uid,
+                name: '$crop Plot',
+                cropType: crop,
+                growthStage: GrowthStage.vegetative.displayName,
+                plantedDate: DateTime.now().subtract(const Duration(days: 14)),
+                soilType: _selectedSoil,
+                areaSize: (_landSizeAcres / _selectedCrops.length).clamp(0.1, 100.0),
+                location: region,
+                status: 'Active',
+                areaUnit: 'acre',
+              ),
+            );
+          }
+        } catch (plotErr) {
+          debugPrint('[RegisterFarm] Error seeding initial plots: $plotErr');
+        }
       }
 
       if (mounted) context.go('/home');

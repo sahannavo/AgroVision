@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:flutter/foundation.dart';
 
 import '../domain/crop_plot.dart';
 import '../domain/crop_plot_repository.dart';
@@ -49,11 +50,16 @@ class FirebaseCropPlotRepository implements CropPlotRepository {
       return Stream.value(const <CropPlot>[]);
     }
 
+    // Do not use .orderBy('plantedDate') directly with .where('userId')
+    // to avoid requiring a composite Firestore index. Sort locally in Dart instead.
     return _collection
         .where('userId', isEqualTo: targetUid)
-        .orderBy('plantedDate')
         .snapshots()
-        .map((snapshot) => snapshot.docs.map(_fromDoc).toList());
+        .map((snapshot) {
+          final plots = snapshot.docs.map(_fromDoc).toList();
+          plots.sort((a, b) => b.plantedDate.compareTo(a.plantedDate));
+          return plots;
+        });
   }
 
   @override
@@ -66,16 +72,21 @@ class FirebaseCropPlotRepository implements CropPlotRepository {
     try {
       final snapshot = await _collection
           .where('userId', isEqualTo: targetUid)
-          .orderBy('plantedDate')
           .get();
-      return snapshot.docs.map(_fromDoc).toList();
+      final plots = snapshot.docs.map(_fromDoc).toList();
+      plots.sort((a, b) => b.plantedDate.compareTo(a.plantedDate));
+      return plots;
     } catch (_) {
-      // Fallback to local cache if network is unavailable
-      final cacheSnap = await _collection
-          .where('userId', isEqualTo: targetUid)
-          .orderBy('plantedDate')
-          .get(const GetOptions(source: Source.cache));
-      return cacheSnap.docs.map(_fromDoc).toList();
+      try {
+        final cacheSnap = await _collection
+            .where('userId', isEqualTo: targetUid)
+            .get(const GetOptions(source: Source.cache));
+        final plots = cacheSnap.docs.map(_fromDoc).toList();
+        plots.sort((a, b) => b.plantedDate.compareTo(a.plantedDate));
+        return plots;
+      } catch (_) {
+        return const <CropPlot>[];
+      }
     }
   }
 
@@ -120,7 +131,21 @@ class FirebaseCropPlotRepository implements CropPlotRepository {
 
   @override
   Future<void> deletePlot(String plotId) async {
-    await _collection.doc(plotId).delete();
+    debugPrint('[FirebaseCropPlotRepository] Deleting plot with ID: $plotId');
+    try {
+      await _collection.doc(plotId).delete();
+      // Also delete any document whose cropId field matches plotId
+      final matches = await _collection.where('cropId', isEqualTo: plotId).get();
+      for (final doc in matches.docs) {
+        if (doc.id != plotId) {
+          await doc.reference.delete();
+        }
+      }
+      debugPrint('[FirebaseCropPlotRepository] Successfully deleted plot $plotId');
+    } catch (e) {
+      debugPrint('[FirebaseCropPlotRepository] Error deleting plot: $e');
+      rethrow;
+    }
   }
 
   Map<String, dynamic> _toMap(CropPlot plot, String targetUserId) {
@@ -161,7 +186,7 @@ class FirebaseCropPlotRepository implements CropPlotRepository {
     final double area = (areaVal is num) ? areaVal.toDouble() : 0.0;
 
     return CropPlot(
-      id: data['cropId'] as String? ?? doc.id,
+      id: doc.id,
       userId: data['userId'] as String? ?? '',
       name: data['name'] as String? ?? '',
       cropType: data['cropType'] as String? ?? '',

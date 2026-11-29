@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/connectivity_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -74,19 +75,18 @@ class SeasonHeaderCard extends StatelessWidget {
 class _AlertsScreenState extends ConsumerState<AlertsScreen> {
   bool _isMapView = false;
 
-  /// Simulated offline state – in production read from connectivity.
-  final bool _isOffline = true;
-
   @override
   Widget build(BuildContext context) {
     final alertsAsync = ref.watch(alertsDataProvider);
+    final isOnline = ref.watch(connectivityProvider);
+    final isOffline = !isOnline;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
-            if (_isOffline) _buildOfflineBanner(),
+            if (isOffline) _buildOfflineBanner(),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
@@ -103,7 +103,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                     ? OutbreakMapView(
                         alerts: data.alerts,
                         userPlot: data.userPlot,
-                        isOffline: _isOffline,
+                        isOffline: isOffline,
                       )
                     : _buildListView(data),
                 loading: () => _buildLoading(),

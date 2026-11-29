@@ -52,6 +52,10 @@ class _AddCropPlotSheetState extends ConsumerState<AddCropPlotSheet> {
     'Reddish Brown Earth',
     'Noncalcic Brown',
     'Alluvial',
+    'Silt',
+    'Clay',
+    'Sandy',
+    'Loam',
   ];
 
   @override
@@ -61,7 +65,15 @@ class _AddCropPlotSheetState extends ConsumerState<AddCropPlotSheet> {
     _crop = p?.cropType ?? 'Tomato';
     _date = p?.plantedDate ?? DateTime.now();
     _stage = p?.growthStage ?? 'Seedling';
-    _soil = p?.soilType ?? 'Loam (Reddish Brown)';
+    
+    // Normalize soil so it matches an item in _soils
+    final rawSoil = p?.soilType ?? 'Loam (Reddish Brown)';
+    final matchingSoil = _soils.firstWhere(
+      (s) => s.toLowerCase() == rawSoil.toLowerCase() || s.toLowerCase().contains(rawSoil.toLowerCase()),
+      orElse: () => _soils.first,
+    );
+    _soil = matchingSoil;
+
     _areaCtrl = TextEditingController(
       text: p != null ? p.area.toString() : '0.5',
     );
@@ -86,6 +98,53 @@ class _AddCropPlotSheetState extends ConsumerState<AddCropPlotSheet> {
         _date = picked;
         _dateErr = null;
       });
+    }
+  }
+
+  Future<void> _delete() async {
+    if (widget.plot == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete crop plot?'),
+        content: Text('Are you sure you want to remove "${widget.plot!.name.isNotEmpty ? widget.plot!.name : widget.plot!.cropType}"? This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: AppColors.textOnPrimary,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    setState(() => _saving = true);
+    try {
+      final repo = ref.read(cropPlotRepositoryProvider);
+      await repo.deletePlot(widget.plot!.id);
+      if (mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Crop plot removed successfully.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to delete plot: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -502,6 +561,31 @@ class _AddCropPlotSheetState extends ConsumerState<AddCropPlotSheet> {
                     ),
                   ),
                 ),
+                if (isEdit) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      onPressed: _saving ? null : _delete,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        side: const BorderSide(color: AppColors.error),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                      ),
+                      icon: const Icon(Icons.delete_outline, size: 20),
+                      label: Text(
+                        'Remove this plot',
+                        style: AppTextStyles.labelLarge.copyWith(
+                          color: AppColors.error,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.sm),
                 Center(
                   child: TextButton(
@@ -532,6 +616,9 @@ class _AddCropPlotSheetState extends ConsumerState<AddCropPlotSheet> {
     ValueChanged<String?> onChanged, {
     bool isStage = false,
   }) {
+    // Ensure value exists in items to prevent Flutter assertion error
+    final safeValue = items.contains(value) ? value : items.first;
+
     return Container(
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm + 2),
@@ -542,13 +629,15 @@ class _AddCropPlotSheetState extends ConsumerState<AddCropPlotSheet> {
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
-          value: value,
+          value: safeValue,
           isExpanded: true,
           icon: const Icon(
             Icons.keyboard_arrow_down,
             color: AppColors.textSecondary,
           ),
           items: items
+              .toSet()
+              .toList()
               .map(
                 (item) => DropdownMenuItem(
                   value: item,

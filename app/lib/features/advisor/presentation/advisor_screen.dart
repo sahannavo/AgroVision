@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/sri_lanka_districts.dart';
+import '../../../core/services/ai_assistant_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../auth/data/providers.dart';
 import '../data/providers.dart';
 import '../../weather/data/providers.dart';
 import '../domain/planting_recommendation.dart';
@@ -22,22 +26,22 @@ import 'widgets/crop_match_card.dart';
 /// Does not show a bottom navigation bar, and features a back arrow button.
 class AdvisorScreen extends ConsumerStatefulWidget {
   /// Optional initial soil type filter.
-  final String initialSoil;
+  final String? initialSoil;
 
   /// Optional initial cultivation season filter.
   final String initialSeason;
 
   /// Optional initial field location.
-  final String initialLocation;
+  final String? initialLocation;
 
   /// Whether to automatically fetch recommendations on initial build.
   final bool autoFetch;
 
   const AdvisorScreen({
     super.key,
-    this.initialSoil = 'Loam',
+    this.initialSoil,
     this.initialSeason = AdvisorInputCard.yalaSeason,
-    this.initialLocation = 'Kurunegala, NW',
+    this.initialLocation,
     this.autoFetch = false,
   });
 
@@ -53,13 +57,17 @@ class _AdvisorScreenState extends ConsumerState<AdvisorScreen> {
   bool _hasSearched = false;
   bool _isLoading = false;
   String? _errorMessage;
+  String? _aiExpertInsight;
+  bool _isLoadingAi = false;
   List<PlantingRecommendation> _results = [];
 
   @override
   void initState() {
     super.initState();
-    _location = widget.initialLocation;
-    _selectedSoil = widget.initialSoil;
+    final user = ref.read(authStateProvider).valueOrNull;
+    final district = SriLankaDistricts.extractDistrict(user?.region);
+    _location = widget.initialLocation ?? '$district, LK';
+    _selectedSoil = widget.initialSoil ?? (user?.soilType.isNotEmpty == true ? user!.soilType : 'Loam');
     _selectedSeason = widget.initialSeason;
 
     if (widget.autoFetch) {
@@ -93,6 +101,9 @@ class _AdvisorScreenState extends ConsumerState<AdvisorScreen> {
           _hasSearched = true;
           _isLoading = false;
         });
+
+        // Trigger AI Assistant in the background
+        _fetchAiInsights(seasonKey);
       }
     } catch (e) {
       if (mounted) {
@@ -104,14 +115,44 @@ class _AdvisorScreenState extends ConsumerState<AdvisorScreen> {
     }
   }
 
-  void _handleDetectLocation() {
+  Future<void> _fetchAiInsights(String seasonKey) async {
     setState(() {
-      _location = 'Kurunegala, NW';
+      _isLoadingAi = true;
+      _aiExpertInsight = null;
+    });
+
+    try {
+      final aiService = ref.read(aiAssistantServiceProvider);
+      final prompt =
+          'Provide concise, high-value agronomic advice (3-4 bullet points) for a Sri Lankan farmer in $_location planting nightshade crops during $seasonKey season on $_selectedSoil soil. Recommend ideal cultivation timing, disease watch-outs, and fertilization.';
+      final reply = await aiService.askAssistant(prompt: prompt);
+      if (mounted) {
+        setState(() {
+          _aiExpertInsight = reply;
+          _isLoadingAi = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingAi = false;
+        });
+      }
+    }
+  }
+
+  void _handleDetectLocation() {
+    final user = ref.read(authStateProvider).valueOrNull;
+    final district = SriLankaDistricts.extractDistrict(user?.region);
+    final detected = '$district, LK';
+
+    setState(() {
+      _location = detected;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Field location detected: Kurunegala, NW'),
+        content: Text('Field location detected: $detected'),
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.textPrimary,
         shape: RoundedRectangleBorder(borderRadius: AppRadius.borderMd),
@@ -160,7 +201,11 @@ class _AdvisorScreenState extends ConsumerState<AdvisorScreen> {
               color: AppColors.textPrimary,
             ),
             onPressed: () {
-              Navigator.of(context).maybePop();
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/home');
+              }
             },
           ),
         ),
@@ -363,6 +408,96 @@ class _AdvisorScreenState extends ConsumerState<AdvisorScreen> {
         ),
 
         const SizedBox(height: AppSpacing.md),
+
+        // AI Agronomist Live Advice Card
+        if (_isLoadingAi)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            margin: const EdgeInsets.only(bottom: AppSpacing.md),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.2)),
+            ),
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryGreen),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    'Consulting AgroVision AI Assistant (Gemma 4)...',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.primaryGreen,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else if (_aiExpertInsight != null)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            margin: const EdgeInsets.only(bottom: AppSpacing.md),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.4)),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primaryGreen.withValues(alpha: 0.05),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryGreen.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.psychology_rounded,
+                        size: 20,
+                        color: AppColors.primaryGreen,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      'AI Agronomist Insights (Gemma 4)',
+                      style: AppTextStyles.labelLarge.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryGreen,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  _aiExpertInsight!,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textPrimary,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
 
         // Ranked Recommendation Cards
         ...List.generate(_results.length, (index) {

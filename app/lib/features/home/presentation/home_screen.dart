@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/sri_lanka_districts.dart';
 import '../../../core/services/connectivity_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
@@ -9,6 +10,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../alerts/data/providers.dart';
 import '../../alerts/domain/outbreak_alert.dart';
+import '../../auth/data/providers.dart';
+import '../../auth/domain/app_user.dart';
 import '../../crop_plots/data/providers.dart';
 import '../../crop_plots/domain/crop_plot.dart';
 import '../../diagnosis/data/providers.dart';
@@ -22,17 +25,29 @@ import 'widgets/home_quick_action_grid.dart';
 import 'widgets/home_recent_diagnosis_tile.dart';
 import 'widgets/home_weather_card.dart';
 
-final _homeWeatherProvider = FutureProvider.autoDispose<WeatherForecast>(
-  (ref) => ref.watch(weatherRepositoryProvider).getForecast(),
-);
+final _homeWeatherProvider = FutureProvider.autoDispose<WeatherForecast>((ref) {
+  final user = ref.watch(authStateProvider).valueOrNull;
+  final coords = SriLankaDistricts.lookup(user?.region);
+  return ref.watch(weatherRepositoryProvider).getForecast(
+    latitude: user?.latitude ?? coords.latitude,
+    longitude: user?.longitude ?? coords.longitude,
+  );
+});
 
 final _homePlotsProvider = FutureProvider.autoDispose<List<CropPlot>>(
   (ref) => ref.watch(cropPlotRepositoryProvider).getPlots(),
 );
 
-final _homeAlertsProvider = FutureProvider.autoDispose<List<OutbreakAlert>>(
-  (ref) => ref.watch(alertsRepositoryProvider).getNearby(radiusKm: 8),
-);
+final _homeAlertsProvider = FutureProvider.autoDispose<List<OutbreakAlert>>((ref) {
+  final user = ref.watch(authStateProvider).valueOrNull;
+  final coords = SriLankaDistricts.lookup(user?.region);
+  final repo = ref.watch(alertsRepositoryProvider);
+  return repo.getNearby(
+    latitude: user?.latitude ?? coords.latitude,
+    longitude: user?.longitude ?? coords.longitude,
+    radiusKm: 25,
+  );
+});
 
 final _homeDiagnosesProvider = FutureProvider.autoDispose<List<Diagnosis>>(
   (ref) => ref.watch(diagnosisRepositoryProvider).getHistory(),
@@ -49,8 +64,9 @@ class HomeScreen extends ConsumerWidget {
     final plots = ref.watch(_homePlotsProvider);
     final alerts = ref.watch(_homeAlertsProvider);
     final diagnoses = ref.watch(_homeDiagnosesProvider);
+    final user = ref.watch(authStateProvider).valueOrNull;
     final isOnline = ref.watch(connectivityProvider);
-    final isOffline = !isOnline || weather.valueOrNull?.isCached == true;
+    final isOffline = !isOnline;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -66,7 +82,10 @@ class HomeScreen extends ConsumerWidget {
               ),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  _GreetingRow(onAvatarTap: () => _go(context, '/profile')),
+                  _GreetingRow(
+                    user: user,
+                    onAvatarTap: () => _go(context, '/profile'),
+                  ),
                   if (isOffline) ...[
                     const SizedBox(height: AppSpacing.sm),
                     const HomeOfflineNotice(),
@@ -80,6 +99,7 @@ class HomeScreen extends ConsumerWidget {
                     builder: (forecast) => HomeWeatherCard(
                       forecast: forecast,
                       isOffline: isOffline,
+                      user: user,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -89,8 +109,46 @@ class HomeScreen extends ConsumerWidget {
                     _AsyncSection<List<OutbreakAlert>>(
                       value: alerts,
                       loading: const HomeLoadingCard(),
-                      error: const HomeErrorCard(label: 'Alerts unavailable'),
-                      empty: const HomeErrorCard(label: 'No nearby alerts'),
+                      error: const SizedBox.shrink(),
+                      empty: Container(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        decoration: BoxDecoration(
+                          color: AppColors.successLight,
+                          borderRadius: AppRadius.borderLg,
+                          border: Border.all(color: AppColors.primaryLight.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.verified_user_outlined,
+                              color: AppColors.primary,
+                              size: 28,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'No active disease risks in your area',
+                                    style: AppTextStyles.labelMedium.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Surveillance indicates healthy crops within 35 km.',
+                                    style: AppTextStyles.bodySmall.copyWith(
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                       builder: (items) => HomeOutbreakBanner(
                         alert: items.first,
                         onViewSteps: () => _go(context, '/alerts'),
@@ -155,19 +213,30 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _GreetingRow extends StatelessWidget {
-  const _GreetingRow({required this.onAvatarTap});
+  const _GreetingRow({
+    this.user,
+    required this.onAvatarTap,
+  });
 
+  final AppUser? user;
   final VoidCallback onAvatarTap;
 
   @override
   Widget build(BuildContext context) {
+    final name = (user?.fullName.isNotEmpty == true)
+        ? user!.fullName.split(' ').first
+        : 'Farmer';
+    final district = (user?.region.isNotEmpty == true)
+        ? user!.region.split('·').first.trim()
+        : 'Kurunegala';
+
     return Row(
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Good morning, Nimal', style: AppTextStyles.headingSmall),
+              Text('Good morning, $name', style: AppTextStyles.headingSmall),
               const SizedBox(height: AppSpacing.xxs),
               Row(
                 children: [
@@ -177,13 +246,13 @@ class _GreetingRow extends StatelessWidget {
                     color: AppColors.healthy,
                   ),
                   const SizedBox(width: AppSpacing.xs),
-                  Text('Kurunegala', style: AppTextStyles.bodySmall),
+                  Text(district, style: AppTextStyles.bodySmall),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: AppSpacing.xs),
                     child: Text('•'),
                   ),
                   Text(
-                    'NORTH WESTERN',
+                    'SRI LANKA',
                     style: AppTextStyles.labelSmall.copyWith(
                       color: AppColors.healthy,
                       fontWeight: FontWeight.w700,

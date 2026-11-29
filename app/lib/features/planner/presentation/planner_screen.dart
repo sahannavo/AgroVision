@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/services/connectivity_service.dart';
+import '../../../core/services/location_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -30,10 +31,14 @@ final _plannerPlotsProvider = StreamProvider.autoDispose<List<CropPlot>>((ref) {
   return repo.watchPlots();
 });
 
-/// Live Provider that watches real 7-day weather forecast
-final _plannerWeatherProvider = FutureProvider.autoDispose<WeatherForecast>((ref) {
+/// Live Provider that watches real 7-day weather forecast based on real device GPS location
+final _plannerWeatherProvider = FutureProvider.autoDispose<WeatherForecast>((ref) async {
   final repo = ref.watch(weatherRepositoryProvider);
-  return repo.getForecast();
+  final position = await ref.watch(userLocationProvider.future);
+  return repo.getForecast(
+    latitude: position?.latitude,
+    longitude: position?.longitude,
+  );
 });
 
 class PlannerScreen extends ConsumerStatefulWidget {

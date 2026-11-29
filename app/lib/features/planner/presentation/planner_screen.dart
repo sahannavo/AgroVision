@@ -435,6 +435,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
             child: DropdownButton<int>(
               value: _selectedPlotIndex.clamp(0, allPlots.length - 1),
               isDense: true,
+              itemHeight: 56,
               icon: const Icon(
                 Icons.keyboard_arrow_down,
                 color: AppColors.textSecondary,

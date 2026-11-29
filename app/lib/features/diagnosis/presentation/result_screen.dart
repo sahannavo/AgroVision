@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/services/connectivity_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -220,7 +221,35 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   }
 
   Widget _buildSyncStatusBanner(Diagnosis diagnosis) {
-    final isSynced = diagnosis.syncStatus == SyncStatus.synced;
+    final isOnline = ref.watch(connectivityProvider);
+    final isSynced = _isSaved || diagnosis.syncStatus == SyncStatus.synced;
+
+    final IconData iconData;
+    final String statusText;
+    final String chipText;
+    final Color chipBgColor;
+    final Color chipTextColor;
+
+    if (!isOnline) {
+      iconData = Icons.cloud_off_rounded;
+      statusText = 'Saved on this phone, will sync when online';
+      chipText = 'Offline';
+      chipBgColor = AppColors.primaryContainer;
+      chipTextColor = AppColors.textSecondary;
+    } else if (isSynced) {
+      iconData = Icons.cloud_done_rounded;
+      statusText = 'Diagnosis synchronized to cloud';
+      chipText = 'Synced';
+      chipBgColor = AppColors.primaryGreen.withValues(alpha: 0.15);
+      chipTextColor = AppColors.primaryGreen;
+    } else {
+      iconData = Icons.cloud_queue_rounded;
+      statusText = 'Online · Ready to sync with cloud';
+      chipText = 'Online';
+      chipBgColor = AppColors.primaryGreen.withValues(alpha: 0.15);
+      chipTextColor = AppColors.primaryGreen;
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.mdSm,
@@ -233,16 +262,14 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
       child: Row(
         children: [
           Icon(
-            isSynced ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
+            iconData,
             size: 16,
             color: AppColors.primaryGreen,
           ),
           const SizedBox(width: AppSpacing.xs + 2),
           Expanded(
             child: Text(
-              isSynced
-                  ? 'Diagnosis synchronized to cloud'
-                  : 'Saved on this phone, will sync when online',
+              statusText,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.labelSmall.copyWith(
@@ -254,17 +281,15 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: isSynced
-                  ? AppColors.primaryGreen.withValues(alpha: 0.15)
-                  : AppColors.primaryContainer,
+              color: chipBgColor,
               borderRadius: AppRadius.borderFull,
             ),
             child: Text(
-              isSynced ? 'Synced' : 'Offline',
+              chipText,
               style: AppTextStyles.labelSmall.copyWith(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primaryGreen,
+                color: chipTextColor,
               ),
             ),
           ),

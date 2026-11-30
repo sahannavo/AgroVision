@@ -3,18 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/services/connectivity_service.dart';
-import '../../../core/services/location_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../auth/data/providers.dart';
-import '../../crop_plots/data/providers.dart';
-import '../../crop_plots/domain/crop_plot.dart';
 import '../../crop_plots/presentation/add_crop_plot_sheet.dart';
-import '../../weather/data/providers.dart';
-import '../../weather/domain/weather_forecast.dart';
 import '../data/providers.dart';
 import '../domain/fertilizer_plan.dart';
 import '../domain/irrigation_engine.dart';

@@ -27,24 +27,8 @@ void main() {
 
     await tester.pumpWidget(const ProviderScope(child: AgroVisionApp()));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 2400));
-    await tester.pump();
-
-    // If initial landing is on LoginScreen, log in using default sample credentials
-    if (find.byType(LoginScreen).evaluate().isNotEmpty) {
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'nimal.perera@agrovision.lk',
-      );
-      await tester.enterText(
-        find.byType(PasswordField),
-        'Password123',
-      );
-      await tester.tap(find.text('Log in'));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pumpAndSettle();
-    }
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pumpAndSettle();
 
     // Verify home route shows HomeScreen
     expect(find.byType(HomeScreen), findsOneWidget);

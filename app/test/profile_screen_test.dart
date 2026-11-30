@@ -6,6 +6,8 @@ import 'package:app/features/profile/presentation/crop_plot_tile.dart';
 import 'package:app/features/crop_plots/domain/crop_plot.dart';
 import 'package:app/features/crop_plots/domain/crop_plot_repository.dart';
 import 'package:app/features/crop_plots/data/providers.dart';
+import 'package:app/features/auth/data/providers.dart';
+import 'package:app/features/auth/domain/app_user.dart';
 
 // Fake CropPlotRepository for testing
 class FakeCropPlotRepository implements CropPlotRepository {
@@ -80,10 +82,20 @@ void main() {
     testWidgets('renders all main profile sections with sample content', (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
 
+      const sampleUser = AppUser(
+        uid: 'user_1',
+        email: 'nimal.kurunegala@agrovision.lk',
+        fullName: 'Nimal Perera',
+        region: 'Kurunegala District · NW Province',
+        soilType: 'Loam (Reddish Brown)',
+        landSize: 2.5,
+      );
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             cropPlotRepositoryProvider.overrideWithValue(FakeCropPlotRepository()),
+            authStateProvider.overrideWith((ref) => Stream.value(sampleUser)),
           ],
           child: const MaterialApp(
             home: ProfileScreen(),

@@ -237,7 +237,7 @@ AgroVision includes unit, widget, and integration test suites:
 |---|---|---|
 | **MASN Weerasinghe** (Leader) | *35173* | System Architecture, ML Model Integration & TFLite Pipeline, Crash-proofing & Release Engineering |
 | **PDS Sandawaruni** | *35512* | Data Contracts (Entities, Repository Interfaces, Fakes & Riverpod Providers), Splash / Login / Register Screens, Firebase Auth & Crop Plot Repositories, Emulator Tests, Deployment Documentation  |
-| **Team Member 3** | *NSBM Student ID* | Outbreak Alerts, FlutterMap Geospatial Integration, Cloud Functions |
+| **UGDS Munasinghe | *34702* |  ML Model Training (PlantVillage, MobileNetV2), TFLite Conversion & Benchmarking, Model v2 (Chilli, Eggplant, Deficiency Classes), On-Phone Validation, Shared Buttons, Capture & Analysing Screens |
 | **Team Member 4** | *NSBM Student ID* | Farm & Crop Plot Management, Firestore Offline Sync Queue |
 
 ---

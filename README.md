@@ -56,7 +56,7 @@ Smallholder farmers cultivating Solanaceae crops in Sri Lanka (Central Agricultu
 <div align="center">
 
 ### Home Dashboard & Offline Resilience
-| Live Home & Weather  |
+| Live Home & Weather  ||
 |:---:|:---:|
 | <img src="docs/screenshots/01_home_dashboard.png" width="300" alt="Home Dashboard" /> | <img src="docs/screenshots/02_home_offline.png" width="300" alt="Offline Mode" /> |
 | *Real-time district weather, crop health & quick actions* | *Graceful degradation to cached local database* |

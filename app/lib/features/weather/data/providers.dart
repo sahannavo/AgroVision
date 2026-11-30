@@ -4,7 +4,7 @@ import '../domain/weather_repository.dart';
 import 'fake_weather_repository.dart';
 import 'hybrid_weather_repository.dart';
 
-const bool kUseFakes = bool.fromEnvironment('USE_FAKES', defaultValue: false);
+const bool kUseFakes = bool.fromEnvironment('USE_FAKES', defaultValue: true);
 
 /// Provider exposing the [WeatherRepository] instance.
 ///

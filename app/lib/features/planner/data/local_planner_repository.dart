@@ -30,7 +30,7 @@ class LocalPlannerRepository implements EnginePlannerRepository {
   final Map<String, FullIrrigationPlan> _scheduleCache = {};
 
   /// Whether to use mock / fake data fallback.
-  static const bool useFakes = bool.fromEnvironment('USE_FAKES', defaultValue: false);
+  static const bool useFakes = bool.fromEnvironment('USE_FAKES', defaultValue: true);
 
   @override
   Future<FullIrrigationPlan> planFor(

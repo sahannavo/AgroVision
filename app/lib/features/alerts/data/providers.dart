@@ -7,7 +7,7 @@ import 'fake_alerts_repository.dart';
 import 'firebase_alerts_repository.dart';
 import '../domain/outbreak_alert.dart';
 
-const bool kUseFakes = bool.fromEnvironment('USE_FAKES', defaultValue: false);
+const bool kUseFakes = bool.fromEnvironment('USE_FAKES', defaultValue: true);
 
 /// Provider exposing the [AlertsRepository] instance.
 /// Uses [FirebaseAlertsRepository] when live, or [FakeAlertsRepository] when USE_FAKES=true.

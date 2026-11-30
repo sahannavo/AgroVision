@@ -240,7 +240,7 @@ AgroVision includes unit, widget, and integration test suites:
 | **PDS Sandawaruni** | *35512* | Data Contracts (Entities, Repository Interfaces, Fakes & Riverpod Providers), Splash / Login / Register Screens, Firebase Auth & Crop Plot Repositories, Emulator Tests, Deployment Documentation  |
 | **UGDS Munasinghe** | *34702* |  ML Model Training (PlantVillage, MobileNetV2), TFLite Conversion & Benchmarking, Model v2 (Chilli, Eggplant, Deficiency Classes), On-Phone Validation, Shared Buttons, Capture & Analysing Screens |
 | **KMCA Kumarasinghe** | *35464* | History & Analytics, Offline Banner & Connectivity Service, Decision Log, Test Plan, Integration Testing, UAT & Regression |
-| **name** | *id* | contribution |
+| **SDL Weerasinghe** | *35560* | Flutter Project Setup, Theme & Navigation, Home Dashboard, TFLite Leaf Disease Detection Integration, Disease Catalog Linking, Firebase Integration Support, UI & Navigation Fixes |
 | **name** | *id* | contribution |
 | **name** | *id* | contribution |
 

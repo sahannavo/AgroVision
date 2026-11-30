@@ -41,8 +41,9 @@ void main() {
         'Password123',
       );
       await tester.tap(find.text('Log in'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
     }
 
     // Verify home route shows HomeScreen

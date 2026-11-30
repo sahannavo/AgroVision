@@ -231,11 +231,12 @@ AgroVision includes unit, widget, and integration test suites:
 - **Institution**: NSBM Green University Town (Faculty of Computing)
 - **Module**: SE303.3 / SE205.3 Mobile Application Development
 - **Academic Year**: 2026 / 2026 3year 1 Semester Evaluation
-- **Group No **:
+- **Group No **:102
 
 | Team Member | Student ID | Core Role & Responsibilities |
 |---|---|---|
 | **MASN Weerasinghe** (Leader) | *35173* | System Architecture, ML Model Integration & TFLite Pipeline, Crash-proofing & Release Engineering |
+| **AHMS Maneesha** | *35246* | Planner Screen & Offline Irrigation/Fertiliser Engine, Firestore & Storage Security Rules, FCM Outbreak Notifications |
 | **PDS Sandawaruni** | *35512* | Data Contracts (Entities, Repository Interfaces, Fakes & Riverpod Providers), Splash / Login / Register Screens, Firebase Auth & Crop Plot Repositories, Emulator Tests, Deployment Documentation  |
 | UGDS Munasinghe | *34702* |  ML Model Training (PlantVillage, MobileNetV2), TFLite Conversion & Benchmarking, Model v2 (Chilli, Eggplant, Deficiency Classes), On-Phone Validation, Shared Buttons, Capture & Analysing Screens |
 | **KMCA Kumarasinghe** | *35464* | History & Analytics, Offline Banner & Connectivity Service, Decision Log, Test Plan, Integration Testing, UAT & Regression |

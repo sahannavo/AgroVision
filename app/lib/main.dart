@@ -1,4 +1,5 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,7 +12,9 @@ void main() async {
   // 1. Global crash protection for Flutter framework errors (Widget build errors)
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.presentError(details);
-    debugPrint('[AgroVision Global FlutterError] ${details.exceptionAsString()}');
+    debugPrint(
+      '[AgroVision Global FlutterError] ${details.exceptionAsString()}',
+    );
   };
 
   // 2. Global crash protection for unhandled asynchronous Dart exceptions
@@ -30,11 +33,7 @@ void main() async {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.spa_rounded,
-                color: Color(0xFF1B5E20),
-                size: 48,
-              ),
+              const Icon(Icons.spa_rounded, color: Color(0xFF1B5E20), size: 48),
               const SizedBox(height: 16),
               const Text(
                 'AgroVision System Notice',

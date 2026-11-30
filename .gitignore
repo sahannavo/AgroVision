@@ -3,6 +3,7 @@
 # --------------------------------------------------
 
 # Planning, prompts, and agent notes
+.agents/
 plan/
 app/plan/
 **/plan/

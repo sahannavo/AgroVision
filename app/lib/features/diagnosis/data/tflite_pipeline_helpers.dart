@@ -55,7 +55,8 @@ List<List<List<List<double>>>> preprocessImageBytes(PreprocessParams params) {
   final height = params.targetHeight;
   final width = params.targetWidth;
 
-  // Build [1, height, width, 3] buffer normalized to [-1.0, 1.0] in RGB order
+  // Build [1, height, width, 3] buffer in [0.0, 255.0] in RGB order
+  // (The Keras Rescaling layer inside model.tflite handles (x - 127.5) / 127.5)
   return List.generate(
     1,
     (_) => List.generate(
@@ -65,9 +66,9 @@ List<List<List<List<double>>>> preprocessImageBytes(PreprocessParams params) {
         (x) {
           final pixel = resized.getPixel(x, y);
           return <double>[
-            (pixel.r - 127.5) / 127.5,
-            (pixel.g - 127.5) / 127.5,
-            (pixel.b - 127.5) / 127.5,
+            pixel.r.toDouble(),
+            pixel.g.toDouble(),
+            pixel.b.toDouble(),
           ];
         },
       ),

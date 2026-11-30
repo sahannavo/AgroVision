@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/services/connectivity_service.dart';
+import '../../../core/services/location_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -30,10 +31,14 @@ final _plannerPlotsProvider = StreamProvider.autoDispose<List<CropPlot>>((ref) {
   return repo.watchPlots();
 });
 
-/// Live Provider that watches real 7-day weather forecast
-final _plannerWeatherProvider = FutureProvider.autoDispose<WeatherForecast>((ref) {
+/// Live Provider that watches real 7-day weather forecast based on real device GPS location
+final _plannerWeatherProvider = FutureProvider.autoDispose<WeatherForecast>((ref) async {
   final repo = ref.watch(weatherRepositoryProvider);
-  return repo.getForecast();
+  final position = await ref.watch(userLocationProvider.future);
+  return repo.getForecast(
+    latitude: position?.latitude,
+    longitude: position?.longitude,
+  );
 });
 
 class PlannerScreen extends ConsumerStatefulWidget {
@@ -121,7 +126,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                             stageDay: daysSincePlanted,
                           );
                         }).toList()
-                      : (widget.initialPlots ?? _samplePlots);
+                      : (widget.initialPlots ?? const []);
 
                   if (plots.isEmpty) {
                     return PlannerEmptyState(
@@ -434,11 +439,41 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
           child: DropdownButtonHideUnderline(
             child: DropdownButton<int>(
               value: _selectedPlotIndex.clamp(0, allPlots.length - 1),
-              isDense: true,
+              isDense: false,
+              itemHeight: kMinInteractiveDimension + 16,
               icon: const Icon(
                 Icons.keyboard_arrow_down,
                 color: AppColors.textSecondary,
               ),
+              selectedItemBuilder: (context) {
+                return List.generate(
+                  allPlots.length,
+                  (index) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8F5E9),
+                          borderRadius: BorderRadius.circular(AppRadius.xs),
+                        ),
+                        child: const Icon(
+                          Icons.eco,
+                          size: 14,
+                          color: AppColors.primaryGreen,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        '${allPlots[index].cropName} (${allPlots[index].plotName})',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
               items: List.generate(
                 allPlots.length,
                 (index) => DropdownMenuItem(
@@ -572,27 +607,6 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
 // ---------------------------------------------------------------------------
 // Fallbacks for testing or demo preview
 // ---------------------------------------------------------------------------
-final List<CropPlotItem> _samplePlots = [
-  const CropPlotItem(
-    id: 'plot-a4',
-    cropName: 'Tomato',
-    plotName: 'Plot A-4',
-    location: 'Kurunegala',
-    season: 'Yala',
-    stage: CropGrowthStage.flowering,
-    stageDay: 48,
-  ),
-  const CropPlotItem(
-    id: 'plot-b2',
-    cropName: 'Chilli',
-    plotName: 'Plot B-2',
-    location: 'Kurunegala',
-    season: 'Yala',
-    stage: CropGrowthStage.vegetative,
-    stageDay: 22,
-  ),
-];
-
 final List<DailyForecastItem> _sampleForecast = [
   const DailyForecastItem(dayName: 'Mon', tempC: 31, rainPercentage: 0, iconCode: 'sunny'),
   const DailyForecastItem(dayName: 'Tue', tempC: 29, rainPercentage: 10, iconCode: 'sunny'),

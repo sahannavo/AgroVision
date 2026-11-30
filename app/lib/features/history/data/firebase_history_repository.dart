@@ -181,10 +181,12 @@ class FirebaseHistoryRepository implements HistoryRepository {
       if (uid != null && uid.isNotEmpty) {
         query = query.where('userId', isEqualTo: uid);
       }
-      query = query.orderBy('date', descending: true);
 
       final snapshot = await query.get(const GetOptions(source: Source.serverAndCache));
-      return snapshot.docs.map(_fromFirestore).toList();
+      final entries = snapshot.docs.map(_fromFirestore).toList();
+      // Sort in-memory to prevent requiring composite index in Firestore:
+      entries.sort((a, b) => b.date.compareTo(a.date));
+      return entries;
     } catch (e) {
       debugPrint('[FirebaseHistoryRepository] Error getting decisions: $e');
       return [];

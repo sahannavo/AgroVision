@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../services/connectivity_service.dart';
 import '../services/notification_service.dart';
 import '../../features/auth/data/providers.dart';
+import '../../features/diagnosis/data/providers.dart';
 import 'app_bottom_nav.dart';
 
 /// Shell widget providing persistent bottom navigation for root tabs
@@ -50,6 +52,13 @@ class _MainShellState extends ConsumerState<MainShell> {
     } else if (authUser == null && NotificationService().isInitialized) {
       NotificationService().reset();
     }
+
+    ref.listen<bool>(connectivityProvider, (previous, current) {
+      if (previous == false && current == true) {
+        // Automatically flush pending offline diagnoses upon regaining connection
+        ref.read(pendingUploadQueueProvider).processQueue();
+      }
+    });
 
     return Scaffold(
       body: widget.navigationShell,

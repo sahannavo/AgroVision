@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/services/connectivity_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -39,24 +40,8 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   bool _isSaved = false;
   bool _isSaving = false;
 
-  Diagnosis _resolveDiagnosis() {
-    if (widget.diagnosis != null) return widget.diagnosis!;
-
-    // Fallback default sample diagnosis if none provided
-    return Diagnosis(
-      id: 'diag-fallback-001',
-      userId: 'user-001',
-      cropType: 'Tomato',
-      imagePath: 'assets/images/placeholder_logo.png',
-      predictedClass: DiseaseClass.earlyBlight,
-      confidence: 0.92,
-      topMatches: const [
-        TopMatch(diseaseClass: DiseaseClass.earlyBlight, confidence: 0.92),
-        TopMatch(diseaseClass: DiseaseClass.bacterialSpot, confidence: 0.08),
-      ],
-      diagnosedAt: DateTime.now(),
-      syncStatus: SyncStatus.pending,
-    );
+  Diagnosis? _resolveDiagnosis() {
+    return widget.diagnosis;
   }
 
   Future<void> _handleSaveToHistory(Diagnosis diagnosis) async {
@@ -105,6 +90,43 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   @override
   Widget build(BuildContext context) {
     final diagnosis = _resolveDiagnosis();
+    if (diagnosis == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => context.canPop() ? context.pop() : _navigateToCapture(),
+          ),
+          title: const Text('Diagnosis Result'),
+        ),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.camera_alt_outlined, size: 64, color: AppColors.textSecondary),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'No leaf scan available',
+                style: AppTextStyles.titleMedium.copyWith(color: AppColors.textPrimary),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Please capture or upload a leaf photo to diagnose.',
+                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              ElevatedButton.icon(
+                onPressed: _navigateToCapture,
+                icon: const Icon(Icons.camera),
+                label: const Text('Scan Leaf'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final isHealthy = diagnosis.predictedClass == DiseaseClass.healthy ||
         diagnosis.diseaseInfo.isHealthy;
     final isLowConfidence =
@@ -199,7 +221,35 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   }
 
   Widget _buildSyncStatusBanner(Diagnosis diagnosis) {
-    final isSynced = diagnosis.syncStatus == SyncStatus.synced;
+    final isOnline = ref.watch(connectivityProvider);
+    final isSynced = _isSaved || diagnosis.syncStatus == SyncStatus.synced;
+
+    final IconData iconData;
+    final String statusText;
+    final String chipText;
+    final Color chipBgColor;
+    final Color chipTextColor;
+
+    if (!isOnline) {
+      iconData = Icons.cloud_off_rounded;
+      statusText = 'Saved on this phone, will sync when online';
+      chipText = 'Offline';
+      chipBgColor = AppColors.primaryContainer;
+      chipTextColor = AppColors.textSecondary;
+    } else if (isSynced) {
+      iconData = Icons.cloud_done_rounded;
+      statusText = 'Diagnosis synchronized to cloud';
+      chipText = 'Synced';
+      chipBgColor = AppColors.primaryGreen.withValues(alpha: 0.15);
+      chipTextColor = AppColors.primaryGreen;
+    } else {
+      iconData = Icons.cloud_queue_rounded;
+      statusText = 'Online · Ready to sync with cloud';
+      chipText = 'Online';
+      chipBgColor = AppColors.primaryGreen.withValues(alpha: 0.15);
+      chipTextColor = AppColors.primaryGreen;
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.mdSm,
@@ -212,16 +262,14 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
       child: Row(
         children: [
           Icon(
-            isSynced ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
+            iconData,
             size: 16,
             color: AppColors.primaryGreen,
           ),
           const SizedBox(width: AppSpacing.xs + 2),
           Expanded(
             child: Text(
-              isSynced
-                  ? 'Diagnosis synchronized to cloud'
-                  : 'Saved on this phone, will sync when online',
+              statusText,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.labelSmall.copyWith(
@@ -233,17 +281,15 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(
-              color: isSynced
-                  ? AppColors.primaryGreen.withValues(alpha: 0.15)
-                  : AppColors.primaryContainer,
+              color: chipBgColor,
               borderRadius: AppRadius.borderFull,
             ),
             child: Text(
-              isSynced ? 'Synced' : 'Offline',
+              chipText,
               style: AppTextStyles.labelSmall.copyWith(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primaryGreen,
+                color: chipTextColor,
               ),
             ),
           ),

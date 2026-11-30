@@ -241,7 +241,7 @@ AgroVision includes unit, widget, and integration test suites:
 | **UGDS Munasinghe** | *34702* | ML Model Training (PlantVillage, MobileNetV2), TFLite Conversion & Benchmarking, Model v2 (Chilli, Eggplant, Deficiency Classes), On-Phone Validation, Shared Buttons, Capture & Analysing Screens |
 | **KMCA Kumarasinghe** | *35464* | History & Analytics, Offline Banner & Connectivity Service, Decision Log, Test Plan, Integration Testing, UAT & Regression |
 | **SDL Weerasinghe** | *35560* | Flutter Project Setup, Theme & Navigation, Home Dashboard, TFLite Leaf Disease Detection Integration, Disease Catalog Linking, Firebase Integration Support, UI & Navigation Fixes |
-| **RMOP Purwa** | *TODO(client): Student ID* | Weather Cloud Functions (getWeatherForecast, refreshWeatherCache) & Weather Repository, Diagnosis Storage & Offline Upload Queue, Outbreak Detection Trigger (onDiagnosisCreated), Planting Advisor Engine, Functions Tests |
+| **RMO Purwa** | 34657 | Shared UI Widgets (AppTextField, CropChipSelector) & Planting Advisor UI, Weather Cloud Functions (getWeatherForecast, refreshWeatherCache) & Weather Repository, Diagnosis Storage & Offline Upload Queue, Outbreak Detection Trigger (onDiagnosisCreated), Planting Advisor Engine, Unit & Widget Tests |
 | **JKVC Kaveesha** | 35070 |Repository Setup & Git Workflow (.gitignore, README, CONTRIBUTING, PR Template, CODEOWNERS, CI , Issue & Schedule Docs), Outbreak Alerts Screen, Profile Screen & Add Crop Plot Sheet, Architecture & Diagrams|
 
 <div align="center">

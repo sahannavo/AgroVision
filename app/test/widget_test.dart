@@ -4,8 +4,6 @@ import 'package:app/core/router/route_names.dart';
 import 'package:app/core/widgets/app_bottom_nav.dart';
 import 'package:app/features/advisor/presentation/advisor_screen.dart';
 import 'package:app/features/alerts/presentation/alerts_screen.dart';
-import 'package:app/features/auth/presentation/login_screen.dart';
-import 'package:app/features/auth/presentation/widgets/password_field.dart';
 import 'package:app/features/crop_plots/presentation/add_crop_plot_sheet.dart';
 import 'package:app/features/diagnosis/presentation/capture_screen.dart';
 import 'package:app/features/diagnosis/presentation/result_screen.dart';

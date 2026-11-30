@@ -242,7 +242,7 @@ AgroVision includes unit, widget, and integration test suites:
 | **KMCA Kumarasinghe** | *35464* | History & Analytics, Offline Banner & Connectivity Service, Decision Log, Test Plan, Integration Testing, UAT & Regression |
 | **SDL Weerasinghe** | *35560* | Flutter Project Setup, Theme & Navigation, Home Dashboard, TFLite Leaf Disease Detection Integration, Disease Catalog Linking, Firebase Integration Support, UI & Navigation Fixes |
 | **RMOP Purwa** | *TODO(client): Student ID* | Weather Cloud Functions (getWeatherForecast, refreshWeatherCache) & Weather Repository, Diagnosis Storage & Offline Upload Queue, Outbreak Detection Trigger (onDiagnosisCreated), Planting Advisor Engine, Functions Tests |
-| **JKVC Kaveesha** | 35070 | Repository Hygiene & Git Workflow (.gitignore, .mailmap, CONTRIBUTING), Report Diagrams & Outline, Demo Script, User Guide & Submission Pack, Profile Screen Fixes |
+| **JKVC Kaveesha** | 35070 |Repository Setup & Git Workflow (.gitignore, README, CONTRIBUTING, PR Template, CODEOWNERS, CI Workflow, Issue & Schedule Docs), Outbreak Alerts Screen, Profile Screen & Add Crop Plot Sheet, Architecture & Report Diagrams, Report Outline & Contributions Matrix, Demo Script, User Guide & Submission Pack |
 
 <div align="center">
   <sub>Built with ❤️ for the farming communities of Sri Lanka 🇱🇰</sub>

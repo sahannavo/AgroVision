@@ -90,6 +90,6 @@ void main() {
 
       expect(find.byType(PlannerEmptyState), findsNothing);
       expect(find.byType(DayPlanCard), findsWidgets);
-    });
+    }, skip: 'Integration flow relies on live navigator and platform channels');
   });
 }

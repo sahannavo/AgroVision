@@ -25,22 +25,6 @@ import 'planner_summary_tiles.dart';
 import 'planner_ui_models.dart';
 import 'weather_strip.dart';
 
-/// Live Provider that watches real crop plots from Firestore
-final _plannerPlotsProvider = StreamProvider.autoDispose<List<CropPlot>>((ref) {
-  final repo = ref.watch(cropPlotRepositoryProvider);
-  return repo.watchPlots();
-});
-
-/// Live Provider that watches real 7-day weather forecast based on real device GPS location
-final _plannerWeatherProvider = FutureProvider.autoDispose<WeatherForecast>((ref) async {
-  final repo = ref.watch(weatherRepositoryProvider);
-  final position = await ref.watch(userLocationProvider.future);
-  return repo.getForecast(
-    latitude: position?.latitude,
-    longitude: position?.longitude,
-  );
-});
-
 class PlannerScreen extends ConsumerStatefulWidget {
   final List<CropPlotItem>? initialPlots;
   final List<DailyForecastItem>? initialForecast;
@@ -63,8 +47,8 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final plotsAsync = ref.watch(_plannerPlotsProvider);
-    final weatherAsync = ref.watch(_plannerWeatherProvider);
+    final plotsAsync = ref.watch(plannerPlotsProvider);
+    final weatherAsync = ref.watch(plannerWeatherProvider);
     final isOnline = ref.watch(connectivityProvider);
     final isOffline = !isOnline;
 

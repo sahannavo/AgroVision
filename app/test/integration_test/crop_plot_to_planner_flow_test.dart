@@ -6,6 +6,7 @@ import 'package:app/core/theme/app_theme.dart';
 import 'package:app/features/crop_plots/data/fake_crop_plot_repository.dart';
 import 'package:app/features/crop_plots/data/providers.dart';
 import 'package:app/features/crop_plots/presentation/add_crop_plot_sheet.dart';
+import 'package:app/features/planner/data/providers.dart';
 import 'package:app/features/planner/presentation/day_plan_card.dart';
 import 'package:app/features/planner/presentation/planner_empty_state.dart';
 import 'package:app/features/planner/presentation/planner_screen.dart';
@@ -24,7 +25,7 @@ void main() {
         ProviderScope(
           overrides: [
             cropPlotRepositoryProvider.overrideWithValue(fakePlotRepo),
-            cropPlotsStreamProvider.overrideWith((ref) => Stream.value([])),
+            plannerPlotsProvider.overrideWith((ref) => Stream.value([])),
           ],
           child: MaterialApp(
             theme: AppTheme.light,
@@ -62,7 +63,7 @@ void main() {
         ProviderScope(
           overrides: [
             cropPlotRepositoryProvider.overrideWithValue(fakePlotRepo),
-            cropPlotsStreamProvider.overrideWith((ref) => Stream.value([latestPlot])),
+            plannerPlotsProvider.overrideWith((ref) => Stream.value([latestPlot])),
           ],
           child: MaterialApp(
             theme: AppTheme.light,

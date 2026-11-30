@@ -58,6 +58,10 @@ class ConnectivityNotifier extends Notifier<bool> {
 
   @override
   bool build() {
+    const bool kUseFakes = bool.fromEnvironment('USE_FAKES', defaultValue: false);
+    if (kUseFakes) {
+      return true;
+    }
     final service = ref.watch(connectivityServiceProvider);
 
     // Initial check

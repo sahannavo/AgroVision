@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/core/theme/app_theme.dart';
 import 'package:app/features/planner/presentation/day_plan_card.dart';
@@ -11,9 +12,11 @@ import 'package:app/features/planner/presentation/weather_strip.dart';
 
 void main() {
   Widget buildTestableWidget(Widget child) {
-    return MaterialApp(
-      theme: AppTheme.light,
-      home: child,
+    return ProviderScope(
+      child: MaterialApp(
+        theme: AppTheme.light,
+        home: child,
+      ),
     );
   }
 

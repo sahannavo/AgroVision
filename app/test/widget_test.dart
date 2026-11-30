@@ -27,8 +27,8 @@ void main() {
 
     await tester.pumpWidget(const ProviderScope(child: AgroVisionApp()));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 2200));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 2400));
+    await tester.pump();
 
     // If initial landing is on LoginScreen, log in using default sample credentials
     if (find.byType(LoginScreen).evaluate().isNotEmpty) {
@@ -41,7 +41,8 @@ void main() {
         'Password123',
       );
       await tester.tap(find.text('Log in'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
     }
 
     // Verify home route shows HomeScreen
@@ -59,22 +60,26 @@ void main() {
 
     // Switch to Planner tab
     await tester.tap(find.text('Planner'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(PlannerScreen), findsOneWidget);
 
     // Switch to History tab
     await tester.tap(find.text('History'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(HistoryScreen), findsOneWidget);
 
     // Switch to Alerts tab
     await tester.tap(find.text('Alerts'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(AlertsScreen), findsOneWidget);
 
     // Switch back to Home tab
     await tester.tap(find.text('Home'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(HomeScreen), findsOneWidget);
 
     // Tap Scan button to open /diagnose/capture

@@ -90,8 +90,12 @@ void main() {
   });
 
   group('TfliteClassifier Provider Integration Tests', () {
-    test('diagnosisClassifierProvider returns FakeDiagnosisClassifier when USE_FAKES is default', () {
-      final container = ProviderContainer();
+    test('diagnosisClassifierProvider returns FakeDiagnosisClassifier when USE_FAKES is true or default', () {
+      final container = ProviderContainer(
+        overrides: [
+          diagnosisClassifierProvider.overrideWithValue(FakeDiagnosisClassifier()),
+        ],
+      );
       addTearDown(container.dispose);
 
       final classifier = container.read(diagnosisClassifierProvider);

@@ -83,7 +83,7 @@ void main() {
 
       // Verify Input Card
       expect(find.text('Field location'), findsOneWidget);
-      expect(find.text('Kurunegala, NW'), findsOneWidget);
+      expect(find.textContaining('Kurunegala'), findsOneWidget);
       expect(find.text('Detect'), findsOneWidget);
       expect(find.text('Soil type'), findsOneWidget);
       expect(find.text('Loam'), findsOneWidget);

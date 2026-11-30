@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:app/core/theme/app_theme.dart';
+import 'package:app/features/crop_plots/data/fake_crop_plot_repository.dart';
+import 'package:app/features/crop_plots/data/providers.dart';
 import 'package:app/features/planner/presentation/day_plan_card.dart';
 import 'package:app/features/planner/presentation/growth_stage_stepper.dart';
 import 'package:app/features/planner/presentation/planner_empty_state.dart';
@@ -9,10 +11,17 @@ import 'package:app/features/planner/presentation/planner_screen.dart';
 import 'package:app/features/planner/presentation/planner_summary_tiles.dart';
 import 'package:app/features/planner/presentation/planner_ui_models.dart';
 import 'package:app/features/planner/presentation/weather_strip.dart';
+import 'package:app/features/weather/data/fake_weather_repository.dart';
+import 'package:app/features/weather/data/providers.dart';
 
 void main() {
-  Widget buildTestableWidget(Widget child) {
+  Widget buildTestableWidget(Widget child, {List<Override> overrides = const []}) {
     return ProviderScope(
+      overrides: [
+        cropPlotRepositoryProvider.overrideWithValue(FakeCropPlotRepository()),
+        weatherRepositoryProvider.overrideWithValue(FakeWeatherRepository()),
+        ...overrides,
+      ],
       child: MaterialApp(
         theme: AppTheme.light,
         home: child,
@@ -25,8 +34,12 @@ void main() {
       await tester.pumpWidget(
         buildTestableWidget(
           const PlannerScreen(initialPlots: []),
+          overrides: [
+            cropPlotsStreamProvider.overrideWith((ref) => Stream.value([])),
+          ],
         ),
       );
+      await tester.pumpAndSettle();
 
       expect(find.byType(PlannerEmptyState), findsOneWidget);
       expect(find.text('No crop plots yet'), findsOneWidget);
@@ -41,6 +54,7 @@ void main() {
           const PlannerScreen(),
         ),
       );
+      await tester.pumpAndSettle();
 
       // Verify top app bar & offline header
       expect(find.text('AgroVision'), findsOneWidget);
@@ -77,6 +91,7 @@ void main() {
           const PlannerScreen(),
         ),
       );
+      await tester.pumpAndSettle();
 
       expect(find.byType(WeatherStrip), findsOneWidget);
 
@@ -93,6 +108,7 @@ void main() {
           const PlannerScreen(),
         ),
       );
+      await tester.pumpAndSettle();
 
       // Initially displays Tomato
       expect(find.text('Tomato'), findsWidgets);

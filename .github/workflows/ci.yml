@@ -43,7 +43,7 @@ jobs:
       - name: Run Flutter Tests
         run: |
           cd app
-          flutter test --exclude-tags=emulator
+          flutter test --dart-define=USE_FAKES=true --exclude-tags=emulator
 
   functions_test:
     name: Cloud Functions Lint and Test

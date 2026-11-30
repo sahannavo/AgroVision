@@ -229,14 +229,14 @@ AgroVision includes unit, widget, and integration test suites:
 ## 👥 Coursework & Team Contributions
 
 - **Institution**: NSBM Green University Town (Faculty of Computing)
-- **Degree Program**: BSc (Hons) in Software Engineering
 - **Module**: SE303.3 / SE205.3 Mobile Application Development
-- **Academic Year**: 2026 / 2026 Semester Evaluation
+- **Academic Year**: 2026 / 2026 3year 1 Semester Evaluation
+- **Group No **:
 
 | Team Member | Student ID | Core Role & Responsibilities |
 |---|---|---|
-| **MASN Weerasinghe** (Leader) | *NSBM Student ID* | System Architecture, ML Model Integration & TFLite Pipeline, Crash-proofing & Release Engineering |
-| **Team Member 2** | *NSBM Student ID* | Smart Irrigation Planner Engine, GPS & Weather API Integration |
+| **MASN Weerasinghe** (Leader) | *35173* | System Architecture, ML Model Integration & TFLite Pipeline, Crash-proofing & Release Engineering |
+| **PDS Sandawaruni** | *35512* | Data Contracts (Entities, Repository Interfaces, Fakes & Riverpod Providers), Splash / Login / Register Screens, Firebase Auth & Crop Plot Repositories, Emulator Tests, Deployment Documentation  |
 | **Team Member 3** | *NSBM Student ID* | Outbreak Alerts, FlutterMap Geospatial Integration, Cloud Functions |
 | **Team Member 4** | *NSBM Student ID* | Farm & Crop Plot Management, Firestore Offline Sync Queue |
 

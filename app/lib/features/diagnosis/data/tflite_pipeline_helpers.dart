@@ -33,7 +33,10 @@ class PreprocessParams {
 /// RGB float buffer normalized to `[-1.0, 1.0]` using `(pixel - 127.5) / 127.5`.
 ///
 /// Matches the preprocessing contract documented in `ml/README.md`.
-List<List<List<List<double>>>> preprocessImageBytes(PreprocessParams params) {
+List<List<List<List<double>>>> preprocessImageBytes(
+  PreprocessParams params, {
+  bool rescaleToUnitRange = true,
+}) {
   final decoded = img.decodeImage(params.imageBytes);
   if (decoded == null) {
     throw const ClassifierException(
@@ -55,8 +58,10 @@ List<List<List<List<double>>>> preprocessImageBytes(PreprocessParams params) {
   final height = params.targetHeight;
   final width = params.targetWidth;
 
-  // Build [1, height, width, 3] buffer in [0.0, 255.0] in RGB order
-  // (The Keras Rescaling layer inside model.tflite handles (x - 127.5) / 127.5)
+  // Build [1, height, width, 3] buffer in RGB order.
+  // When rescaleToUnitRange is true: normalized to [-1.0, 1.0] using (pixel - 127.5) / 127.5.
+  // When rescaleToUnitRange is false: raw [0.0, 255.0] floats because the Keras model.tflite
+  // contains an internal Rescaling layer.
   return List.generate(
     1,
     (_) => List.generate(
@@ -65,6 +70,13 @@ List<List<List<List<double>>>> preprocessImageBytes(PreprocessParams params) {
         width,
         (x) {
           final pixel = resized.getPixel(x, y);
+          if (rescaleToUnitRange) {
+            return <double>[
+              (pixel.r - 127.5) / 127.5,
+              (pixel.g - 127.5) / 127.5,
+              (pixel.b - 127.5) / 127.5,
+            ];
+          }
           return <double>[
             pixel.r.toDouble(),
             pixel.g.toDouble(),

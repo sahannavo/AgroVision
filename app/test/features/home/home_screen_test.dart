@@ -19,6 +19,7 @@ void main() {
     );
 
     await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
 
     expect(find.text('Good morning, Nimal'), findsOneWidget);
     expect(find.text('My crops'), findsOneWidget);

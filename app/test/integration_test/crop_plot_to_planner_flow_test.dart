@@ -24,6 +24,7 @@ void main() {
         ProviderScope(
           overrides: [
             cropPlotRepositoryProvider.overrideWithValue(fakePlotRepo),
+            cropPlotsStreamProvider.overrideWith((ref) => Stream.value([])),
           ],
           child: MaterialApp(
             theme: AppTheme.light,
@@ -32,7 +33,8 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
 
       expect(find.byType(PlannerEmptyState), findsOneWidget);
 

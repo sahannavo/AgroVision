@@ -50,6 +50,21 @@ final locationServiceProvider = Provider<LocationService>((ref) {
 
 /// Async provider that fetches the current device position once on read.
 final userLocationProvider = FutureProvider<Position?>((ref) async {
+  const bool kUseFakes = bool.fromEnvironment('USE_FAKES', defaultValue: false);
+  if (kUseFakes) {
+    return Position(
+      latitude: LocationService.defaultLatitude,
+      longitude: LocationService.defaultLongitude,
+      timestamp: DateTime.now(),
+      accuracy: 10.0,
+      altitude: 0.0,
+      altitudeAccuracy: 0.0,
+      heading: 0.0,
+      headingAccuracy: 0.0,
+      speed: 0.0,
+      speedAccuracy: 0.0,
+    );
+  }
   final service = ref.watch(locationServiceProvider);
   return await service.getCurrentPosition();
 });

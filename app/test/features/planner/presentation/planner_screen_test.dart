@@ -11,6 +11,7 @@ import 'package:app/features/planner/presentation/planner_screen.dart';
 import 'package:app/features/planner/presentation/planner_summary_tiles.dart';
 import 'package:app/features/planner/presentation/planner_ui_models.dart';
 import 'package:app/features/planner/presentation/weather_strip.dart';
+import 'package:app/features/planner/data/providers.dart';
 import 'package:app/features/weather/data/fake_weather_repository.dart';
 import 'package:app/features/weather/data/providers.dart';
 
@@ -18,8 +19,8 @@ void main() {
   Widget buildTestableWidget(Widget child, {List<Override> overrides = const []}) {
     return ProviderScope(
       overrides: [
-        cropPlotRepositoryProvider.overrideWithValue(FakeCropPlotRepository()),
-        weatherRepositoryProvider.overrideWithValue(FakeWeatherRepository()),
+        cropPlotRepositoryProvider.overrideWithValue(FakeCropPlotRepository(delay: Duration.zero)),
+        weatherRepositoryProvider.overrideWithValue(FakeWeatherRepository(delay: Duration.zero)),
         ...overrides,
       ],
       child: MaterialApp(
@@ -35,7 +36,7 @@ void main() {
         buildTestableWidget(
           const PlannerScreen(initialPlots: []),
           overrides: [
-            cropPlotsStreamProvider.overrideWith((ref) => Stream.value([])),
+            plannerPlotsProvider.overrideWith((ref) => Stream.value([])),
           ],
         ),
       );

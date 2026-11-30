@@ -231,7 +231,7 @@ AgroVision includes unit, widget, and integration test suites:
 - **Institution**: NSBM Green University Town (Faculty of Computing)
 - **Module**: SE303.3 / SE205.3 Mobile Application Development
 - **Academic Year**: 2026 / 2026 3year 1 Semester Evaluation
-- **Group No **:Group_102
+- **Group No**:Group_102
 
 | Team Member | Student ID | Core Role & Responsibilities |
 |---|---|---|

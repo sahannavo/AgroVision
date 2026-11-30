@@ -237,12 +237,12 @@ AgroVision includes unit, widget, and integration test suites:
 |---|---|---|
 | **MASN Weerasinghe** (Leader) | *35173* | System Architecture, ML Model Integration & TFLite Pipeline, Crash-proofing & Release Engineering |
 | **AHMS Maneesha** | *35246* | Planner Screen & Offline Irrigation/Fertiliser Engine, Firestore & Storage Security Rules, FCM Outbreak Notifications |
-| **PDS Sandawaruni** | *35512* | Data Contracts (Entities, Repository Interfaces, Fakes & Riverpod Providers), Splash / Login / Register Screens, Firebase Auth & Crop Plot Repositories, Emulator Tests, Deployment Documentation  |
-| **UGDS Munasinghe** | *34702* |  ML Model Training (PlantVillage, MobileNetV2), TFLite Conversion & Benchmarking, Model v2 (Chilli, Eggplant, Deficiency Classes), On-Phone Validation, Shared Buttons, Capture & Analysing Screens |
+| **PDS Sandawaruni** | *35512* | Data Contracts (Entities, Repository Interfaces, Fakes & Riverpod Providers), Splash / Login / Register Screens, Firebase Auth & Crop Plot Repositories, Emulator Tests, Deployment Documentation |
+| **UGDS Munasinghe** | *34702* | ML Model Training (PlantVillage, MobileNetV2), TFLite Conversion & Benchmarking, Model v2 (Chilli, Eggplant, Deficiency Classes), On-Phone Validation, Shared Buttons, Capture & Analysing Screens |
 | **KMCA Kumarasinghe** | *35464* | History & Analytics, Offline Banner & Connectivity Service, Decision Log, Test Plan, Integration Testing, UAT & Regression |
 | **SDL Weerasinghe** | *35560* | Flutter Project Setup, Theme & Navigation, Home Dashboard, TFLite Leaf Disease Detection Integration, Disease Catalog Linking, Firebase Integration Support, UI & Navigation Fixes |
-| **name** | *id* | contribution |
-| **name** | *id* | contribution |
+| **RMOP Purwa** | *TODO(client): Student ID* | Weather Cloud Functions (getWeatherForecast, refreshWeatherCache) & Weather Repository, Diagnosis Storage & Offline Upload Queue, Outbreak Detection Trigger (onDiagnosisCreated), Planting Advisor Engine, Functions Tests |
+| **JKVC Kaveesha** | *TODO(client): Student ID* | Repository Hygiene & Git Workflow (.gitignore, .mailmap, CONTRIBUTING), Report Diagrams & Outline, Demo Script, User Guide & Submission Pack, Profile Screen Fixes |
 
 <div align="center">
   <sub>Built with ❤️ for the farming communities of Sri Lanka 🇱🇰</sub>

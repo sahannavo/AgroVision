@@ -246,7 +246,13 @@ class _GreetingRow extends StatelessWidget {
                     color: AppColors.healthy,
                   ),
                   const SizedBox(width: AppSpacing.xs),
-                  Text(district, style: AppTextStyles.bodySmall),
+                  Flexible(
+                    child: Text(
+                      district,
+                      style: AppTextStyles.bodySmall,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: AppSpacing.xs),
                     child: Text('•'),
